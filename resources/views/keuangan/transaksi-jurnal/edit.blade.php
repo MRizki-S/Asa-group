@@ -95,11 +95,14 @@
                     {{-- Periode --}}
                     <div class="space-y-2">
                         <label class="block text-sm font-medium text-gray-700 dark:text-white">Periode</label>
-                        <select name="periode_id"
+                        <select name="periode_id" id="periode_id"
                             class="w-full bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg p-2.5 dark:bg-gray-700 dark:text-white @error('periode_id') border-red-500 @enderror">
                             <option value="">Pilih Periode</option>
                             @foreach ($periodeKeuangan as $periode)
                             <option value="{{ $periode->id }}"
+                                data-start="{{ $periode->tanggal_mulai ? \Carbon\Carbon::parse($periode->tanggal_mulai)->format('Y-m-d') : '' }}"
+                                data-end="{{ $periode->tanggal_selesai ? \Carbon\Carbon::parse($periode->tanggal_selesai)->format('Y-m-d') : '' }}"
+                                data-nama="{{ $periode->nama_periode }}"
                                 {{ old('periode_id', $jurnal->periode_id) == $periode->id ? 'selected' : '' }}>
                                 {{ $periode->nama_periode }}
                                 ({{ \Carbon\Carbon::parse($periode->tanggal_mulai)->format('d M Y') }} –
@@ -127,6 +130,10 @@
                                 value="{{ old('tanggal_jurnal', $jurnal->tanggal->format('Y-m-d')) }}"
                                 class="flatpickr bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full ps-10 p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white cursor-pointer @error('tanggal_jurnal') border-red-500 @enderror">
                         </div>
+                        <p id="periode_range_hint" class="text-xs text-blue-600 dark:text-blue-400 font-medium"></p>
+                        @error('tanggal_jurnal')
+                        <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     {{-- Nomor Jurnal --}}
@@ -305,7 +312,7 @@
             </div>
         </div>
 
-        @can('keuangan.transaksi-jurnal.create')
+        @can('keuangan.transaksi-jurnal.update')
         {{-- Tombol --}}
         <div class="flex justify-end gap-3 mt-6">
             <button type="submit" class="px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700">
@@ -323,11 +330,54 @@
 <script>
     // Datepicker Flatpickr tanggal jurnal
     document.addEventListener('DOMContentLoaded', function() {
-        flatpickr("#tanggal_jurnal", {
+        const fpTanggal = flatpickr("#tanggal_jurnal", {
             dateFormat: "d-m-Y",
             defaultDate: "{{ old('tanggal_jurnal', $jurnal->tanggal->format('d-m-Y')) }}",
             allowInput: true
         });
+
+        // Sinkronisasi batas tanggal berdasarkan Periode terpilih
+        const periodeSelect = document.getElementById('periode_id');
+        const hintText = document.getElementById('periode_range_hint');
+
+        function updateTanggalConstraints() {
+            if (!periodeSelect) return;
+            const selectedOpt = periodeSelect.options[periodeSelect.selectedIndex];
+            if (selectedOpt && selectedOpt.value) {
+                const startDateStr = selectedOpt.getAttribute('data-start'); // format: YYYY-MM-DD
+                const endDateStr = selectedOpt.getAttribute('data-end');     // format: YYYY-MM-DD
+
+                if (startDateStr && endDateStr) {
+                    fpTanggal.set('minDate', startDateStr);
+                    fpTanggal.set('maxDate', endDateStr);
+
+                    const partsStart = startDateStr.split('-');
+                    const partsEnd = endDateStr.split('-');
+                    hintText.textContent = `Rentang: ${partsStart[2]}/${partsStart[1]}/${partsStart[0]} s/d ${partsEnd[2]}/${partsEnd[1]}/${partsEnd[0]}`;
+
+                    const curDate = fpTanggal.selectedDates[0];
+                    const minD = new Date(startDateStr + 'T00:00:00');
+                    const maxD = new Date(endDateStr + 'T23:59:59');
+
+                    if (!curDate || curDate < minD || curDate > maxD) {
+                        fpTanggal.setDate(minD);
+                    }
+                } else {
+                    fpTanggal.set('minDate', null);
+                    fpTanggal.set('maxDate', null);
+                    hintText.textContent = '';
+                }
+            } else {
+                fpTanggal.set('minDate', null);
+                fpTanggal.set('maxDate', null);
+                hintText.textContent = '';
+            }
+        }
+
+        if (periodeSelect) {
+            periodeSelect.addEventListener('change', updateTanggalConstraints);
+            updateTanggalConstraints();
+        }
     });
 
     function jurnalBaris(initialData) {

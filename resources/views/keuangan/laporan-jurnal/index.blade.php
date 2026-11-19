@@ -71,7 +71,7 @@
 
                     <div class="flex flex-wrap items-end gap-4">
                         <!-- UBS / Hub -->
-                        <div class="flex-1 min-w-[250px]">
+                        <div class="flex-1 min-w-[220px]">
                             <label class="block mb-1.5 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">
                                 Pilih UBS / Hub
                             </label>
@@ -89,6 +89,20 @@
                                 @endforeach
                             </select>
 
+                        </div>
+
+                        <!-- Jenis Jurnal -->
+                        <div class="flex-1 min-w-[200px]">
+                            <label class="block mb-1.5 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">
+                                Jenis Jurnal
+                            </label>
+                            <select name="jenis_jurnal" class="w-full bg-gray-50 border text-gray-900 text-sm rounded-lg p-2.5 dark:bg-gray-700 dark:text-white border-gray-300">
+                                @foreach ($jenisJurnalOptions as $val => $lbl)
+                                    <option value="{{ $val }}" {{ request('jenis_jurnal', 'all') == $val ? 'selected' : '' }}>
+                                        {{ $lbl }}
+                                    </option>
+                                @endforeach
+                            </select>
                         </div>
 
                         <!-- Tanggal Mulai -->
@@ -146,6 +160,7 @@
                             </a>
                         </div>
 
+                        @can('keuangan.laporan-jurnal.export')
                         <div class="hidden lg:block w-px h-10 bg-gray-200 dark:bg-gray-700 mx-2"></div>
 
                         <div class="relative inline-block text-left" x-data="{ open: false }">
@@ -169,7 +184,7 @@
                                 x-transition:enter-end="transform opacity-100 scale-100"
                                 class="absolute right-0 z-20 mt-2 w-48 origin-top-right bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-xl ring-1 ring-black ring-opacity-5 focus:outline-none">
                                 <div class="p-1">
-                                    <a href="{{ route('keuangan.laporanJurnal.exportPdf', request()->all()) }}"
+                                    <a href="{{ route('keuangan.laporanJurnal.exportPdf', request()->all()) }}" target="_blank"
                                         class="flex items-center w-full px-4 py-3 text-sm text-gray-700 dark:text-gray-300 hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-600 dark:hover:text-red-400 rounded-lg transition-colors group">
                                         <svg class="w-5 h-5 me-3 text-gray-400 group-hover:text-red-500" fill="currentColor"
                                             viewBox="0 0 20 20">
@@ -196,6 +211,7 @@
                                 </div>
                             </div>
                         </div>
+                        @endcan
                     </div>
                 </form>
 
@@ -215,9 +231,9 @@
                                 <th class="px-4 py-3 text-center">Debit</th>
                                 <th class="px-4 py-3 text-center">Kredit</th>
                                 <th class="px-4 py-3">Keterangan</th>
-                                @if(Auth::user()->roles->first()->name == 'Superadmin')
+                                @canany(['keuangan.transaksi-jurnal.update', 'keuangan.transaksi-jurnal.delete'])
                                     <th class="px-4 py-3 text-center">Aksi</th>
-                                @endif
+                                @endcanany
                             </tr>
                         </thead>
 
@@ -279,11 +295,13 @@
                                         {{ $row->jurnal_id !== $lastJurnalId ? $row->keterangan : '' }}
                                     </td>
 
-                                    @if(Auth::user()->roles->first()->name == 'Superadmin')
+                                    @canany(['keuangan.transaksi-jurnal.update', 'keuangan.transaksi-jurnal.delete'])
                                         <td class="px-4 py-3">
                                             @if ($row->jurnal_id !== $lastJurnalId)
                                                 <div class="flex items-center gap-2">
+                                                    @can('keuangan.transaksi-jurnal.update')
                                                     <a href="{{ route('keuangan.transaksiJurnal.edit', $row->jurnal_id) }}"
+                                                        title="Edit Jurnal"
                                                         class="p-1.5 text-yellow-600 hover:bg-yellow-100 rounded-lg transition-colors dark:hover:bg-yellow-900/30 dark:text-yellow-400">
                                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -291,11 +309,15 @@
                                                             </path>
                                                         </svg>
                                                     </a>
+                                                    @endcan
+
+                                                    @can('keuangan.transaksi-jurnal.delete')
                                                     <form action="{{ route('keuangan.transaksiJurnal.destroy', $row->jurnal_id) }}"
                                                         method="POST" class="delete-form">
                                                         @csrf
                                                         @method('DELETE')
                                                         <button type="button"
+                                                            title="Hapus Jurnal"
                                                             class="delete-btn p-1.5 text-red-600 hover:bg-red-100 rounded-lg transition-colors dark:hover:bg-red-900/30 dark:text-red-400">
                                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -304,10 +326,11 @@
                                                             </svg>
                                                         </button>
                                                     </form>
+                                                    @endcan
                                                 </div>
                                             @endif
                                         </td>
-                                    @endif
+                                    @endcanany
                                 </tr>
 
                                 @php $lastJurnalId = $row->jurnal_id; @endphp

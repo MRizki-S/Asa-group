@@ -203,7 +203,7 @@
     </table>
 
     <div class="footer">
-        Dicetak pada: {{ date('d/m/Y H:i') }}
+        Dicetak pada: {{ now()->translatedFormat('d F Y H:i:s') }} | ABM GROUP Reporting System
     </div>
 
 </body>

@@ -60,6 +60,14 @@ class NeracaSaldoExport implements FromArray, WithStyles, ShouldAutoSize, WithCu
         // Row Total
         $data[] = array_merge(['', 'TOTAL KESELURUHAN'], $totals);
 
+        // Spacer
+        $data[] = array_fill(0, 20, '');
+
+        // System Footer
+        $footerRow = array_fill(0, 20, '');
+        $footerRow[0] = 'Dicetak pada: ' . now()->translatedFormat('d F Y H:i:s') . ' | ABM GROUP Reporting System';
+        $data[] = $footerRow;
+
         return $data;
     }
 
@@ -125,28 +133,38 @@ class NeracaSaldoExport implements FromArray, WithStyles, ShouldAutoSize, WithCu
         $accFormat = '#,##0;[Red]-#,##0;""';
         $sheet->getStyle('C8:T' . $lastRow)->getNumberFormat()->setFormatCode($accFormat);
 
+        $totalRow = $lastRow - 2;
+        $footerRow = $lastRow;
+
         // Zebra Striping & Alignment
-        for ($i = 8; $i <= $lastRow; $i++) {
-            if ($i % 2 == 0 && $i < $lastRow) {
+        for ($i = 8; $i <= $totalRow; $i++) {
+            if ($i % 2 == 0 && $i < $totalRow) {
                 $sheet->getStyle("A$i:T$i")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('F9F9F9');
             }
         }
-        $sheet->getStyle('A8:B' . $lastRow)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
-        $sheet->getStyle('C8:T' . $lastRow)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+        $sheet->getStyle('A8:B' . $totalRow)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
+        $sheet->getStyle('C8:T' . $totalRow)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
 
         // Highlight Final Result columns (O-T)
-        $sheet->getStyle('O8:T' . ($lastRow - 1))->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('F2F9FF');
+        $sheet->getStyle('O8:T' . ($totalRow - 1))->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('F2F9FF');
 
         // 4. BORDER & TOTAL
         // Full Table Border
-        $sheet->getStyle('A5:T' . $lastRow)->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN)->getColor()->setRGB('BFBFBF');
+        $sheet->getStyle('A5:T' . $totalRow)->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN)->getColor()->setRGB('BFBFBF');
 
         // Total Row Styling
-        $sheet->getStyle('A' . $lastRow . ':T' . $lastRow)->applyFromArray([
+        $sheet->getStyle('A' . $totalRow . ':T' . $totalRow)->applyFromArray([
             'font' => ['bold' => true],
             'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'DDEBF7']],
         ]);
-        $sheet->getStyle('A' . $lastRow . ':T' . $lastRow)->getBorders()->getTop()->setBorderStyle(Border::BORDER_DOUBLE);
+        $sheet->getStyle('A' . $totalRow . ':T' . $totalRow)->getBorders()->getTop()->setBorderStyle(Border::BORDER_DOUBLE);
+
+        // 5. SYSTEM FOOTER
+        $sheet->mergeCells("A{$footerRow}:T{$footerRow}");
+        $sheet->getStyle("A{$footerRow}:T{$footerRow}")->applyFromArray([
+            'font' => ['italic' => true, 'size' => 8, 'color' => ['rgb' => '6B7280']],
+            'alignment' => ['horizontal' => Alignment::HORIZONTAL_RIGHT],
+        ]);
 
         $sheet->freezePane('C8');
 

@@ -70,6 +70,8 @@ class LaporanJurnalExport implements FromArray, WithHeadings, WithStyles, Should
         }
 
         $data[] = ['', '', '', '', 'TOTAL', $this->totalDebit, $this->totalKredit, $this->totalDebit == $this->totalKredit ? 'SEIMBANG' : 'TIDAK SEIMBANG'];
+        $data[] = ['', '', '', '', '', '', '', ''];
+        $data[] = ['Dicetak pada: ' . now()->translatedFormat('d F Y H:i:s') . ' | ABM GROUP Reporting System', '', '', '', '', '', '', ''];
         return $data;
     }
 
@@ -85,9 +87,19 @@ class LaporanJurnalExport implements FromArray, WithHeadings, WithStyles, Should
         if (!empty($this->filters['tanggalStart'])) {
             $subTitle = "Tanggal: " . $this->filters['tanggalStart'] . " s/d " . ($this->filters['tanggalEnd'] ?? 'Sekarang');
         }
+        if (!empty($this->filters['jenis_jurnal']) && $this->filters['jenis_jurnal'] !== 'all') {
+            $jenisMap = [
+                'umum' => 'Jurnal Umum (JU)',
+                'penyesuaian' => 'Jurnal Penyesuaian (JP)',
+                'saldo_awal' => 'Saldo Awal (SA)',
+            ];
+            $subTitle .= " | Jenis: " . ($jenisMap[$this->filters['jenis_jurnal']] ?? ucfirst($this->filters['jenis_jurnal']));
+        }
         $sheet->setCellValue('A2', $subTitle);
 
         $lastRow = $sheet->getHighestRow();
+        $totalRow = $lastRow - 2;
+        $footerRow = $lastRow;
 
         // Styling Judul
         $sheet->getStyle('A1')->getFont()->setSize(16)->setBold(true);
@@ -101,28 +113,33 @@ class LaporanJurnalExport implements FromArray, WithHeadings, WithStyles, Should
         ]);
 
         // Format Angka & Border untuk isi tabel
-        $sheet->getStyle('A4:H' . $lastRow)->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
-        $sheet->getStyle('F5:G' . $lastRow)->getNumberFormat()->setFormatCode('#,##0');
+        $sheet->getStyle('A4:H' . $totalRow)->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
+        $sheet->getStyle('F5:G' . $totalRow)->getNumberFormat()->setFormatCode('#,##0');
 
         // Styling Baris Total
-        $sheet->getStyle('A' . $lastRow . ':H' . $lastRow)->applyFromArray([
+        $sheet->getStyle('A' . $totalRow . ':H' . $totalRow)->applyFromArray([
             'font' => ['bold' => true],
             'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'E9ECEF']]
         ]);
 
-        $lastRow = $sheet->getHighestRow();
-
         // Wrap text untk Tanggal yang ada unitnya biar rapi
         if ($this->ubsName === 'HUB') {
-            $sheet->getStyle('A4:A' . $lastRow)->getAlignment()->setWrapText(true);
+            $sheet->getStyle('A4:A' . $totalRow)->getAlignment()->setWrapText(true);
         }
 
         // Mengatur kolom D dari baris 4 sampai baris terakhir agar rata kiri (Kode Akun)
-        $sheet->getStyle('D4:D' . $lastRow)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
-        $sheet->getStyle('D5:D' . $lastRow)->getNumberFormat()->setFormatCode(\PhpOffice\PhpSpreadsheet\Style\NumberFormat::FORMAT_TEXT);
+        $sheet->getStyle('D4:D' . $totalRow)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
+        $sheet->getStyle('D5:D' . $totalRow)->getNumberFormat()->setFormatCode(\PhpOffice\PhpSpreadsheet\Style\NumberFormat::FORMAT_TEXT);
 
         // No Jurnal & Tipe rata tengah
-        $sheet->getStyle('B4:C' . $lastRow)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+        $sheet->getStyle('B4:C' . $totalRow)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+
+        // System Footer
+        $sheet->mergeCells("A{$footerRow}:H{$footerRow}");
+        $sheet->getStyle("A{$footerRow}:H{$footerRow}")->applyFromArray([
+            'font' => ['italic' => true, 'size' => 8, 'color' => ['rgb' => '6B7280']],
+            'alignment' => ['horizontal' => Alignment::HORIZONTAL_RIGHT],
+        ]);
 
         return [];
     }

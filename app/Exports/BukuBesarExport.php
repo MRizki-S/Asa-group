@@ -109,6 +109,18 @@ class BukuBesarExport implements FromArray, WithHeadings, WithStyles, ShouldAuto
             $this->saldoAkhirTotal
         ];
 
+        // Spacer
+        $data[] = ['', '', '', '', ''];
+
+        // 5. System Footer
+        $data[] = [
+            'Dicetak pada: ' . now()->translatedFormat('d F Y H:i:s') . ' | ABM GROUP Reporting System',
+            '',
+            '',
+            '',
+            ''
+        ];
+
         return $data;
     }
 
@@ -127,8 +139,11 @@ class BukuBesarExport implements FromArray, WithHeadings, WithStyles, ShouldAuto
 
         $sheet->getStyle('A1:A3')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
+        $tableEndRow = $lastRow - 2;
+        $footerRow = $lastRow;
+
         // Wrap Text
-        $sheet->getStyle('A7:B' . $lastRow)->getAlignment()->setWrapText(true);
+        $sheet->getStyle('A7:B' . $tableEndRow)->getAlignment()->setWrapText(true);
 
         $sheet->getStyle('A1')->getFont()->setSize(16)->setBold(true)->setColor(new \PhpOffice\PhpSpreadsheet\Style\Color('2F5597'));
         $sheet->getStyle('A2:A3')->getFont()->setItalic(true);
@@ -142,14 +157,14 @@ class BukuBesarExport implements FromArray, WithHeadings, WithStyles, ShouldAuto
 
         // Accounting Format
         $currencyFormat = '_("Rp"* #,##0_);_("Rp"* -#,##0_);_("Rp"* "-"??_);_(@_)';
-        $sheet->getStyle('C7:E' . $lastRow)->getNumberFormat()->setFormatCode($currencyFormat);
+        $sheet->getStyle('C7:E' . $tableEndRow)->getNumberFormat()->setFormatCode($currencyFormat);
 
         // Borders
-        $sheet->getStyle('A6:E' . $lastRow)->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN)->getColor()->setRGB('D9D9D9');
-        $sheet->getStyle('A7:A' . $lastRow)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+        $sheet->getStyle('A6:E' . $tableEndRow)->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN)->getColor()->setRGB('D9D9D9');
+        $sheet->getStyle('A7:A' . $tableEndRow)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
         // Bold untuk baris spesial
-        for ($i = 7; $i <= $lastRow; $i++) {
+        for ($i = 7; $i <= $tableEndRow; $i++) {
             $val = $sheet->getCell('B' . $i)->getValue();
             
             if (in_array($val, ['SALDO AWAL', 'SALDO SEBELUM PENYESUAIAN', 'SALDO AKHIR PERIODE (FINAL)'])) {
@@ -163,6 +178,13 @@ class BukuBesarExport implements FromArray, WithHeadings, WithStyles, ShouldAuto
                 $sheet->getStyle("A$i:E$i")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
             }
         }
+
+        // System Footer
+        $sheet->mergeCells("A{$footerRow}:E{$footerRow}");
+        $sheet->getStyle("A{$footerRow}:E{$footerRow}")->applyFromArray([
+            'font' => ['italic' => true, 'size' => 8, 'color' => ['rgb' => '6B7280']],
+            'alignment' => ['horizontal' => Alignment::HORIZONTAL_RIGHT],
+        ]);
 
         return [];
     }

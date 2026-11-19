@@ -35,7 +35,11 @@ use App\Http\Controllers\Keuangan\AkunKeuanganController;
 use App\Http\Controllers\Keuangan\BukuBesarController;
 use App\Http\Controllers\Keuangan\DaftarUpahHarianTukangKeuanganController;
 use App\Http\Controllers\Keuangan\KategoriAkunKeuanganController;
+use App\Http\Controllers\Keuangan\LaporanArusKasController;
 use App\Http\Controllers\Keuangan\LaporanJurnalController;
+use App\Http\Controllers\Keuangan\LaporanLabaRugiController;
+use App\Http\Controllers\Keuangan\LaporanNeracaController;
+use App\Http\Controllers\Keuangan\LaporanPerubahanModalController;
 use App\Http\Controllers\Keuangan\NeracaSaldoController;
 use App\Http\Controllers\Keuangan\PeriodeKeuanganController;
 use App\Http\Controllers\Keuangan\RiwayatUpahHarianTukangController;
@@ -760,12 +764,15 @@ Route::middleware('auth')->prefix('keuangan')->group(function () {
     })->name('superadmin.dashboard.index');
 
     // Periode Keuangan
+    Route::post('/periode-keuangan/generate', [PeriodeKeuanganController::class, 'generate'])->name('keuangan.periodeKeuangan.generate');
     Route::resource('periode-keuangan', PeriodeKeuanganController::class)->names('keuangan.periodeKeuangan');
 
     // Kategori Akun
     Route::get('/kategori-akun', [KategoriAkunKeuanganController::class, 'index'])->name('keuangan.kategoriAkun.index');
 
     // Akun Keuangan
+    Route::get('/akun-keuangan/export-excel', [AkunKeuanganController::class, 'exportExcel'])->name('keuangan.akunKeuangan.exportExcel');
+    Route::get('/akun-keuangan/export-pdf', [AkunKeuanganController::class, 'exportPdf'])->name('keuangan.akunKeuangan.exportPdf');
     Route::resource('/akun-keuangan', controller: AkunKeuanganController::class)->names('keuangan.akunKeuangan');
 
     // Transaksi jurnal
@@ -789,6 +796,26 @@ Route::middleware('auth')->prefix('keuangan')->group(function () {
         Route::get('/neraca-saldo', [NeracaSaldoController::class, 'index'])->name('keuangan.neracaSaldo.index');
         Route::get('/neraca-saldo/export-excel', [NeracaSaldoController::class, 'exportExcel'])->name('keuangan.neracaSaldo.exportExcel');
         Route::get('/neraca-saldo/export-pdf', [NeracaSaldoController::class, 'exportPdf'])->name('keuangan.neracaSaldo.exportPdf');
+
+        // Laba Rugi
+        Route::get('/laba-rugi', [LaporanLabaRugiController::class, 'index'])->name('keuangan.labaRugi.index');
+        Route::get('/laba-rugi/export-excel', [LaporanLabaRugiController::class, 'exportExcel'])->name('keuangan.labaRugi.exportExcel');
+        Route::get('/laba-rugi/export-pdf', [LaporanLabaRugiController::class, 'exportPdf'])->name('keuangan.labaRugi.exportPdf');
+
+        // Perubahan Modal
+        Route::get('/perubahan-modal', [LaporanPerubahanModalController::class, 'index'])->name('keuangan.perubahanModal.index');
+        Route::get('/perubahan-modal/export-excel', [LaporanPerubahanModalController::class, 'exportExcel'])->name('keuangan.perubahanModal.exportExcel');
+        Route::get('/perubahan-modal/export-pdf', [LaporanPerubahanModalController::class, 'exportPdf'])->name('keuangan.perubahanModal.exportPdf');
+
+        // Neraca (Balance Sheet)
+        Route::get('/neraca', [LaporanNeracaController::class, 'index'])->name('keuangan.neraca.index');
+        Route::get('/neraca/export-excel', [LaporanNeracaController::class, 'exportExcel'])->name('keuangan.neraca.exportExcel');
+        Route::get('/neraca/export-pdf', [LaporanNeracaController::class, 'exportPdf'])->name('keuangan.neraca.exportPdf');
+
+        // Arus Kas (Cash Flow)
+        Route::get('/arus-kas', [LaporanArusKasController::class, 'index'])->name('keuangan.arusKas.index');
+        Route::get('/arus-kas/export-excel', [LaporanArusKasController::class, 'exportExcel'])->name('keuangan.arusKas.exportExcel');
+        Route::get('/arus-kas/export-pdf', [LaporanArusKasController::class, 'exportPdf'])->name('keuangan.arusKas.exportPdf');
     });
 
     // Upah harian tukang - keuangan

@@ -53,9 +53,15 @@ class BukuBesarController extends Controller
         $normalBalance = $akunKeuanganData && $akunKeuanganData->kategori ? strtolower($akunKeuanganData->kategori->normal_balance) : 'debit';
 
         $saldoAwalQuery = JurnalDetail::where('akun_id', $akunId)
-            ->whereHas('jurnal', function ($q) use ($tanggalMulai, $request) {
+            ->whereHas('jurnal', function ($q) use ($tanggalMulai, $tanggalSelesai, $request) {
                 $q->where('status', 'posted')
-                    ->whereDate('tanggal', '<', $tanggalMulai)
+                    ->where(function ($sub) use ($tanggalMulai, $tanggalSelesai) {
+                        $sub->whereDate('tanggal', '<', $tanggalMulai)
+                            ->orWhere(function ($sa) use ($tanggalMulai, $tanggalSelesai) {
+                                $sa->where('jenis_jurnal', 'saldo_awal')
+                                    ->whereBetween('tanggal', [$tanggalMulai, $tanggalSelesai]);
+                            });
+                    })
                     ->when($request->filled('ubs_id') && $request->ubs_id != 'all', function ($q2) use ($request) {
                         $q2->where('ubs_id', $request->ubs_id);
                     });
@@ -72,6 +78,7 @@ class BukuBesarController extends Controller
             ->where('akun_id', $akunId)
             ->whereHas('jurnal', function ($q) use ($tanggalMulai, $tanggalSelesai, $request) {
                 $q->where('status', 'posted')
+                    ->whereIn('jenis_jurnal', ['umum', 'penyesuaian'])
                     ->whereBetween('tanggal', [$tanggalMulai, $tanggalSelesai])
                     ->when($request->filled('ubs_id') && $request->ubs_id != 'all', function ($q2) use ($request) {
                         $q2->where('ubs_id', $request->ubs_id);
@@ -259,7 +266,7 @@ class BukuBesarController extends Controller
             'normalBalance' => $data['normalBalance'] ?? 'debit',
         ])->setPaper('a4', 'portrait');
 
-        return $pdf->download($filename);
+        return $pdf->stream($filename);
     }
 
 }

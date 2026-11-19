@@ -921,10 +921,15 @@
                     'keuangan.periode.read',
                     'keuangan.kategori-akun.read',
                     'keuangan.akun-keuangan.read',
+                    'keuangan.transaksi-jurnal.read',
                     'keuangan.transaksi-jurnal.create',
                     'keuangan.laporan-jurnal.read',
                     'keuangan.buku-besar.read',
                     'keuangan.neraca-saldo.read',
+                    'keuangan.laba-rugi.read',
+                    'keuangan.perubahan-modal.read',
+                    'keuangan.neraca.read',
+                    'keuangan.arus-kas.read',
                     'keuangan.upah-harian-tukang.daftar-pengajuan.read',
                     'keuangan.upah-harian-tukang.riwayat-pengajuan.read',
                 ];
@@ -947,208 +952,109 @@
                     </h3>
 
                     <ul class="flex flex-col gap-2 mb-6">
-                        <!-- Menu Item Periode Keuangan  -->
-                        @can('keuangan.periode.read')
+                        <!-- 1. Transaksi Jurnal -->
+                        @canany(['keuangan.transaksi-jurnal.create', 'keuangan.laporan-jurnal.read'])
                             <li>
-                                <a href="{{ route('keuangan.periodeKeuangan.index') }}"
-                                    @click="selected = (selected === 'PeriodeKeuangan' ? '':'PeriodeKeuangan')"
+                                <a href="#"
+                                    @click.prevent="selected = (selected === 'TransaksiJurnalGroup' ? '':'TransaksiJurnalGroup')"
                                     class="menu-item group"
-                                    :class="(selected === 'PeriodeKeuangan') && (page === 'PeriodeKeuangan') ?
-                                    'menu-item-active' :
-                                    'menu-item-inactive'">
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" width="24"
-                                        height="24" viewBox="0 0 2048 2048">
-                                        <title>date-time</title>
-                                        <path fill="currentColor"
-                                            d="M1792 993q60 41 107 93t81 114t50 131t18 141q0 119-45 224t-124 183t-183 123t-224 46q-91 0-176-27t-156-78t-126-122t-85-157H128V128h256V0h128v128h896V0h128v128h256zM256 256v256h1408V256h-128v128h-128V256H512v128H384V256zm643 1280q-3-31-3-64q0-86 24-167t73-153h-97v-128h128v86q41-51 91-90t108-67t121-42t128-15q100 0 192 33V640H256v896zm573 384q93 0 174-35t142-96t96-142t36-175q0-93-35-174t-96-142t-142-96t-175-36q-93 0-174 35t-142 96t-96 142t-36 175q0 93 35 174t96 142t142 96t175 36m64-512h192v128h-320v-384h128zM384 1024h128v128H384zm256 0h128v128H640zm0-256h128v128H640zm-256 512h128v128H384zm256 0h128v128H640zm384-384H896V768h128zm256 0h-128V768h128zm256 0h-128V768h128z" />
-                                    </svg>
-                                    <span class="menu-item-text" :class="sidebarToggle ? 'lg:hidden' : ''">
-                                        Periode Keuangan
-                                    </span>
-                                </a>
-                            </li>
-                        @endcan
-                        <!-- Menu Item Periode Keuangan -->
-
-                        <!-- Menu Item Kategori Akun -->
-                        @can('keuangan.kategori-akun.read')
-                            <li>
-                                <a href="{{ route('keuangan.kategoriAkun.index') }}"
-                                    @click="selected = (selected === 'KategoriAkun' ? '':'KategoriAkun')"
-                                    class="menu-item group"
-                                    :class="(selected === 'KategoriAkun') && (page === 'KategoriAkun') ? 'menu-item-active' :
-                                    'menu-item-inactive'">
-
-                                    <svg xmlns="http://www.w3.org/2000/svg"
-                                        :class="(selected === 'KategoriAkun') && (page === 'KategoriAkun') ?
-                                        'menu-item-icon-active' :
-                                        'menu-item-icon-inactive'"
-                                        width="24" height="24" viewBox="0 0 24 24">
-                                        <title>category</title>
-                                        <path fill="none" stroke="currentColor" stroke-linecap="round"
-                                            stroke-linejoin="round" stroke-width="2"
-                                            d="M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 3a3 3 0 1 0 6 0a3 3 0 1 0-6 0" />
-                                    </svg>
-                                    <span class="menu-item-text" :class="sidebarToggle ? 'lg:hidden' : ''">
-                                        Kategori Akun
-                                    </span>
-                                </a>
-                            </li>
-                        @endcan
-                        <!-- Menu Item Kategori Akun -->
-
-                        <!-- Menu Item Akun -->
-                        @can('keuangan.akun-keuangan.read')
-                            <li>
-                                <a href="{{ route('keuangan.akunKeuangan.index') }}"
-                                    @click="selected = (selected === 'AkunKeuangan' ? '':'AkunKeuangan')"
-                                    class="menu-item group"
-                                    :class="(selected === 'AkunKeuangan') && (page === 'AkunKeuangan') ? 'menu-item-active' :
-                                    'menu-item-inactive'">
-                                    <svg xmlns="http://www.w3.org/2000/svg"
-                                        :class="(selected === 'AkunKeuangan') && (page === 'AkunKeuangan') ?
-                                        'menu-item-icon-active' :
-                                        'menu-item-icon-inactive'"
-                                        width="24" height="24" viewBox="0 0 24 24">
-                                        <title>outline-account-tree</title>
-                                        <path fill="currentColor"
-                                            d="M22 11V3h-7v3H9V3H2v8h7V8h2v10h4v3h7v-8h-7v3h-2V8h2v3zM7 9H4V5h3zm10 6h3v4h-3zm0-10h3v4h-3z" />
-                                    </svg>
-
-                                    <span class="menu-item-text" :class="sidebarToggle ? 'lg:hidden' : ''">
-                                        Akun
-                                    </span>
-                                </a>
-                            </li>
-                        @endcan
-                        <!-- Menu Item Akun -->
-
-                        <!-- Menu Item Jurnal -->
-                        @can('keuangan.transaksi-jurnal.create')
-                            <li>
-                                <a href="{{ route('keuangan.transaksiJurnal.create') }}"
-                                    @click="selected = (selected === 'Jurnal' ? '':'Jurnal')" class="menu-item group"
-                                    :class="(selected === 'Jurnal') && (page === 'Jurnal') ?
-                                    'menu-item-active' :
-                                    'menu-item-inactive'">
-                                    <svg xmlns="http://www.w3.org/2000/svg"
-                                        :class="(selected === 'Jurnal') && (page === 'Jurnal') ?
-                                        'menu-item-icon-active' :
-                                        'menu-item-icon-inactive'"
-                                        width="24" height="24" viewBox="0 0 24 24">
-                                        <title>table</title>
-                                        <g fill="none" stroke="currentColor" stroke-linecap="round"
-                                            stroke-linejoin="round" stroke-width="1.5">
-                                            <rect width="18.5" height="16.5" x="2.75" y="3.75" rx="3" />
-                                            <path d="M2.75 7.75h18.5M2.75 14h18.5M8.92 7.75v12.5m6.17-12.5v12.5" />
+                                    :class="(selected === 'TransaksiJurnalGroup') || (page === 'Jurnal' || page === 'LapoaranJurnal') ? 'menu-item-active' : 'menu-item-inactive'">
+                                    <svg class="w-6 h-6" :class="(selected === 'TransaksiJurnalGroup') || (page === 'Jurnal' || page === 'LapoaranJurnal') ? 'menu-item-icon-active' : 'menu-item-icon-inactive'" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+                                        <title>journal-plus</title>
+                                        <g fill="currentColor">
+                                            <path fill-rule="evenodd" d="M8 5.5a.5.5 0 0 1 .5.5v1.5H10a.5.5 0 0 1 0 1H8.5V10a.5.5 0 0 1-1 0V8.5H6a.5.5 0 0 1 0-1h1.5V6a.5.5 0 0 1 .5-.5"/>
+                                            <path d="M3 0h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2v-1h1v1a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v1H1V2a2 2 0 0 1 2-2"/>
+                                            <path d="M1 5v-.5a.5.5 0 0 1 1 0V5h.5a.5.5 0 0 1 0 1h-2a.5.5 0 0 1 0-1zm0 3v-.5a.5.5 0 0 1 1 0V8h.5a.5.5 0 0 1 0 1h-2a.5.5 0 0 1 0-1zm0 3v-.5a.5.5 0 0 1 1 0v.5h.5a.5.5 0 0 1 0 1h-2a.5.5 0 0 1 0-1z"/>
                                         </g>
                                     </svg>
 
                                     <span class="menu-item-text" :class="sidebarToggle ? 'lg:hidden' : ''">
-                                        Jurnal
-                                    </span>
-                                </a>
-                            </li>
-                        @endcan
-                        <!-- Menu Item Jurnal -->
-
-                        <!-- Menu Group Item DaftarLaporan  -->
-                        @canany(['keuangan.laporan-jurnal.read', 'keuangan.buku-besar.read',
-                            'keuangan.neraca-saldo.read'])
-                            <li>
-                                <a href="#"
-                                    @click.prevent="selected = (selected === 'DaftarLaporan' ? '':'DaftarLaporan')"
-                                    class="menu-item group"
-                                    :class="(selected === 'DaftarLaporan') || (page === 'LapoaranJurnal' ||
-                                        page === 'BukuBesar' ||
-                                        page === 'NeracaSaldo' || page === 'proFormLayout') ? 'menu-item-active' :
-                                    'menu-item-inactive'">
-                                    <svg xmlns="http://www.w3.org/2000/svg"
-                                        :class="(selected === 'DaftarLaporan') ||
-                                        (page === 'LapoaranJurnal' ||
-                                            page === 'BukuBesar' ||
-                                            page === 'NeracaSaldo' ||
-                                            page === 'proFormLayout') ?
-                                        'menu-item-icon-active' :
-                                        'menu-item-icon-inactive'"
-                                        width="24" height="24" viewBox="0 0 16 16">
-                                        <title>report-outline</title>
-                                        <path fill="none" stroke="currentColor" stroke-linejoin="round"
-                                            d="M7.563 1.545H2.5v10.91h9V5.364M7.563 1.545L11.5 5.364M7.563 1.545v3.819H11.5m-7 9.136h9v-7M4 7.5h6M4 5h2m-2 5h6" />
-                                    </svg>
-
-                                    <span class="menu-item-text" :class="sidebarToggle ? 'lg:hidden' : ''">
-                                        Daftar Laporan
+                                        Transaksi Jurnal
                                     </span>
 
                                     <svg class="menu-item-arrow absolute right-2.5 top-1/2 -translate-y-1/2 stroke-current"
-                                        :class="[(selected === 'DaftarLaporan') ? 'menu-item-arrow-active' :
-                                            'menu-item-arrow-inactive',
-                                            sidebarToggle ? 'lg:hidden' : ''
-                                        ]"
-                                        width="20" height="20" viewBox="0 0 20 20" fill="none"
-                                        xmlns="http://www.w3.org/2000/svg">
-                                        <path d="M4.79175 7.39584L10.0001 12.6042L15.2084 7.39585" stroke=""
-                                            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                                        :class="[(selected === 'TransaksiJurnalGroup') ? 'menu-item-arrow-active' : 'menu-item-arrow-inactive', sidebarToggle ? 'lg:hidden' : '']"
+                                        width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                        <path d="M4.79175 7.39584L10.0001 12.6042L15.2084 7.39585" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
                                     </svg>
                                 </a>
 
                                 <!-- Dropdown Menu Start -->
                                 <div class="overflow-hidden transform translate"
-                                    :class="(selected === 'DaftarLaporan') ? 'block' : 'hidden'">
+                                    :class="(selected === 'TransaksiJurnalGroup') ? 'block' : 'hidden'">
                                     <ul :class="sidebarToggle ? 'lg:hidden' : 'flex'"
-                                        class="flex flex-col mt-2 menu-dropdown pl-9">
-                                        <!-- Lapoaran Jurnal -->
+                                        class="flex flex-col gap-1 mt-2 menu-dropdown pl-9">
+                                        @can('keuangan.transaksi-jurnal.create')
+                                            <li>
+                                                <a href="{{ route('keuangan.transaksiJurnal.create') }}"
+                                                    class="menu-dropdown-item group"
+                                                    :class="page === 'Jurnal' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">
+                                                    Input Jurnal
+                                                </a>
+                                            </li>
+                                        @endcan
                                         @can('keuangan.laporan-jurnal.read')
                                             <li>
                                                 <a href="{{ route('keuangan.laporanJurnal.index') }}"
                                                     class="menu-dropdown-item group"
-                                                    :class="page === 'LapoaranJurnal' ? 'menu-dropdown-item-active' :
-                                                        'menu-dropdown-item-inactive'">
-                                                    <svg class="w-6 h-6 text-gray-800 dark:text-white" aria-hidden="true"
-                                                        xmlns="http://www.w3.org/2000/svg" width="24" height="24"
-                                                        viewBox="0 0 24 24">
-                                                        <title>file-table</title>
-                                                        <path fill="currentColor"
-                                                            d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zm-4 17H7v-2h3zm0-3H7v-2h3zm0-3H7v-2h3zm4 6h-3v-2h3zm0-3h-3v-2h3zm0-3h-3v-2h3zm-1-4V3.5L18.5 9z" />
-                                                    </svg>
-                                                    Laporan Jurnal
+                                                    :class="page === 'LapoaranJurnal' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">
+                                                    Riwayat Jurnal
                                                 </a>
                                             </li>
                                         @endcan
+                                    </ul>
+                                </div>
+                                <!-- Dropdown Menu End -->
+                            </li>
+                        @endcanany
 
+                        <!-- 2. Pembukuan (Buku & Saldo) -->
+                        @canany(['keuangan.buku-besar.read', 'keuangan.neraca-saldo.read'])
+                            <li>
+                                <a href="#"
+                                    @click.prevent="selected = (selected === 'PembukuanKeuanganGroup' ? '':'PembukuanKeuanganGroup')"
+                                    class="menu-item group"
+                                    :class="(selected === 'PembukuanKeuanganGroup') || (page === 'BukuBesar' || page === 'NeracaSaldo') ? 'menu-item-active' : 'menu-item-inactive'">
+                                    <svg class="w-6 h-6" :class="(selected === 'PembukuanKeuanganGroup') || (page === 'BukuBesar' || page === 'NeracaSaldo') ? 'menu-item-icon-active' : 'menu-item-icon-inactive'" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+                                        <title>book-linear</title>
+                                        <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5">
+                                            <path d="M10 22H14C16.8284 22 18.2426 22 19.1213 21.1213C20 20.2426 20 18.8284 20 16V8C20 5.17157 20 3.75736 19.1213 2.87868C18.2426 2 16.8284 2 14 2H10C7.17157 2 5.75736 2 4.87868 2.87868C4 3.75736 4 5.17157 4 8V16C4 18.8284 4 20.2426 4.87868 21.1213C5.75736 22 7.17157 22 10 22Z"/>
+                                            <path d="M19.8978 16H7.89778C6.96781 16 6.50282 16 6.12132 16.1022C5.08604 16.3796 4.2774 17.1883 4 18.2235"/>
+                                            <path d="M8 7H16"/>
+                                            <path d="M8 10.5H13"/>
+                                        </g>
+                                    </svg>
+
+                                    <span class="menu-item-text" :class="sidebarToggle ? 'lg:hidden' : ''">
+                                        Pembukuan
+                                    </span>
+
+                                    <svg class="menu-item-arrow absolute right-2.5 top-1/2 -translate-y-1/2 stroke-current"
+                                        :class="[(selected === 'PembukuanKeuanganGroup') ? 'menu-item-arrow-active' : 'menu-item-arrow-inactive', sidebarToggle ? 'lg:hidden' : '']"
+                                        width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                        <path d="M4.79175 7.39584L10.0001 12.6042L15.2084 7.39585" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                                    </svg>
+                                </a>
+
+                                <!-- Dropdown Menu Start -->
+                                <div class="overflow-hidden transform translate"
+                                    :class="(selected === 'PembukuanKeuanganGroup') ? 'block' : 'hidden'">
+                                    <ul :class="sidebarToggle ? 'lg:hidden' : 'flex'"
+                                        class="flex flex-col gap-1 mt-2 menu-dropdown pl-9">
                                         @can('keuangan.buku-besar.read')
-                                            <!-- Buku Besar -->
                                             <li>
                                                 <a href="{{ route('keuangan.bukuBesar.index') }}"
                                                     class="menu-dropdown-item group"
-                                                    :class="page === 'BukuBesar' ? 'menu-dropdown-item-active' :
-                                                        'menu-dropdown-item-inactive'">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-5" width="22"
-                                                        height="24" viewBox="0 0 1696 1536">
-                                                        <title>book</title>
-                                                        <path fill="currentColor"
-                                                            d="M1671 350q40 57 18 129l-275 906q-19 64-76.5 107.5T1215 1536H292q-77 0-148.5-53.5T44 1351q-24-67-2-127q0-4 3-27t4-37q1-8-3-21.5t-3-19.5q2-11 8-21t16.5-23.5T84 1051q23-38 45-91.5t30-91.5q3-10 .5-30t-.5-28q3-11 17-28t17-23q21-36 42-92t25-90q1-9-2.5-32t.5-28q4-13 22-30.5t22-22.5q19-26 42.5-84.5T372 283q1-8-3-25.5t-2-26.5q2-8 9-18t18-23t17-21q8-12 16.5-30.5t15-35t16-36t19.5-32T504.5 12t36-11.5T588 6l-1 3q38-9 51-9h761q74 0 114 56t18 130l-274 906q-36 119-71.5 153.5T1057 1280H188q-27 0-38 15q-11 16-1 43q24 70 144 70h923q29 0 56-15.5t35-41.5l300-987q7-22 5-57q38 15 59 43m-1064 2q-4 13 2 22.5t20 9.5h608q13 0 25.5-9.5T1279 352l21-64q4-13-2-22.5t-20-9.5H670q-13 0-25.5 9.5T628 288zm-83 256q-4 13 2 22.5t20 9.5h608q13 0 25.5-9.5T1196 608l21-64q4-13-2-22.5t-20-9.5H587q-13 0-25.5 9.5T545 544z" />
-                                                    </svg>
+                                                    :class="page === 'BukuBesar' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">
                                                     Buku Besar
                                                 </a>
                                             </li>
                                         @endcan
-
                                         @can('keuangan.neraca-saldo.read')
-                                            <!-- Neraca Saldo -->
                                             <li>
                                                 <a href="{{ route('keuangan.neracaSaldo.index') }}"
                                                     class="menu-dropdown-item group"
-                                                    :class="page === 'NeracaSaldo' ? 'menu-dropdown-item-active' :
-                                                        'menu-dropdown-item-inactive'">
-                                                    <svg class="w-6 h-6 text-gray-800 dark:text-white" aria-hidden="true"
-                                                        xmlns="http://www.w3.org/2000/svg" width="24" height="24"
-                                                        viewBox="0 0 24 24">
-                                                        <title>file-table</title>
-                                                        <path fill="currentColor"
-                                                            d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zm-4 17H7v-2h3zm0-3H7v-2h3zm0-3H7v-2h3zm4 6h-3v-2h3zm0-3h-3v-2h3zm0-3h-3v-2h3zm-1-4V3.5L18.5 9z" />
-                                                    </svg>
+                                                    :class="page === 'NeracaSaldo' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">
                                                     Neraca Saldo
                                                 </a>
                                             </li>
@@ -1158,8 +1064,150 @@
                                 <!-- Dropdown Menu End -->
                             </li>
                         @endcanany
-                        <!-- Menu Item DaftarLaporan -->
 
+                        <!-- 3. Laporan Finansial -->
+                        @canany([
+                            'keuangan.laba-rugi.read',
+                            'keuangan.perubahan-modal.read',
+                            'keuangan.neraca.read',
+                            'keuangan.arus-kas.read',
+                        ])
+                            <li>
+                                <a href="#"
+                                    @click.prevent="selected = (selected === 'LaporanFinansialGroup' ? '':'LaporanFinansialGroup')"
+                                    class="menu-item group"
+                                    :class="(selected === 'LaporanFinansialGroup') || (page === 'LabaRugi' || page === 'Neraca' || page === 'PerubahanModal' || page === 'ArusKas') ? 'menu-item-active' : 'menu-item-inactive'">
+                                    <svg class="w-6 h-6" :class="(selected === 'LaporanFinansialGroup') || (page === 'LabaRugi' || page === 'Neraca' || page === 'PerubahanModal' || page === 'ArusKas') ? 'menu-item-icon-active' : 'menu-item-icon-inactive'"
+                                        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                        <line x1="18" y1="20" x2="18" y2="10"/>
+                                        <line x1="12" y1="20" x2="12" y2="4"/>
+                                        <line x1="6" y1="20" x2="6" y2="14"/>
+                                    </svg>
+
+                                    <span class="menu-item-text" :class="sidebarToggle ? 'lg:hidden' : ''">
+                                        Laporan Finansial
+                                    </span>
+
+                                    <svg class="menu-item-arrow absolute right-2.5 top-1/2 -translate-y-1/2 stroke-current"
+                                        :class="[(selected === 'LaporanFinansialGroup') ? 'menu-item-arrow-active' : 'menu-item-arrow-inactive', sidebarToggle ? 'lg:hidden' : '']"
+                                        width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                        <path d="M4.79175 7.39584L10.0001 12.6042L15.2084 7.39585" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                                    </svg>
+                                </a>
+
+                                <!-- Dropdown Menu Start -->
+                                <div class="overflow-hidden transform translate"
+                                    :class="(selected === 'LaporanFinansialGroup') ? 'block' : 'hidden'">
+                                    <ul :class="sidebarToggle ? 'lg:hidden' : 'flex'"
+                                        class="flex flex-col gap-1 mt-2 menu-dropdown pl-9">
+                                        @can('keuangan.laba-rugi.read')
+                                        <li>
+                                            <a href="{{ Route::has('keuangan.labaRugi.index') ? route('keuangan.labaRugi.index') : '#' }}"
+                                                class="menu-dropdown-item group"
+                                                :class="page === 'LabaRugi' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">
+                                                Laba Rugi
+                                            </a>
+                                        </li>
+                                        @endcan
+                                        @can('keuangan.perubahan-modal.read')
+                                        <li>
+                                            <a href="{{ Route::has('keuangan.perubahanModal.index') ? route('keuangan.perubahanModal.index') : '#' }}"
+                                                class="menu-dropdown-item group"
+                                                :class="page === 'PerubahanModal' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">
+                                                Perubahan Modal
+                                            </a>
+                                        </li>
+                                        @endcan
+                                        @can('keuangan.neraca.read')
+                                        <li>
+                                            <a href="{{ Route::has('keuangan.neraca.index') ? route('keuangan.neraca.index') : '#' }}"
+                                                class="menu-dropdown-item group"
+                                                :class="page === 'Neraca' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">
+                                                Neraca
+                                            </a>
+                                        </li>
+                                        @endcan
+                                        @can('keuangan.arus-kas.read')
+                                        <li>
+                                            <a href="{{ Route::has('keuangan.arusKas.index') ? route('keuangan.arusKas.index') : '#' }}"
+                                                class="menu-dropdown-item group"
+                                                :class="page === 'ArusKas' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">
+                                                Arus Kas
+                                            </a>
+                                        </li>
+                                        @endcan
+                                    </ul>
+                                </div>
+                                <!-- Dropdown Menu End -->
+                            </li>
+                        @endcanany
+
+                        <!-- 4. Pengaturan / Master Data Keuangan -->
+                        @canany(['keuangan.akun-keuangan.read', 'keuangan.kategori-akun.read', 'keuangan.periode.read'])
+                            <li>
+                                <a href="#"
+                                    @click.prevent="selected = (selected === 'MasterKeuanganGroup' ? '':'MasterKeuanganGroup')"
+                                    class="menu-item group"
+                                    :class="(selected === 'MasterKeuanganGroup') || (page === 'AkunKeuangan' || page === 'KategoriAkun' || page === 'PeriodeKeuangan') ? 'menu-item-active' : 'menu-item-inactive'">
+                                    <svg class="w-6 h-6" :class="(selected === 'MasterKeuanganGroup') || (page === 'AkunKeuangan' || page === 'KategoriAkun' || page === 'PeriodeKeuangan') ? 'menu-item-icon-active' : 'menu-item-icon-inactive'" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
+                                        <title>data-centre-20</title>
+                                        <path fill="currentColor" d="M16.166 3.333A.333.333 0 0 0 15.832 3H4.166a.333.333 0 0 0-.334.333v2.5c0 .185.15.334.334.334h11.666c.185 0 .334-.15.334-.334zm1 2.5c0 .737-.597 1.334-1.334 1.334H4.166a1.333 1.333 0 0 1-1.334-1.334v-2.5C2.832 2.596 3.429 2 4.166 2h11.666c.737 0 1.334.596 1.334 1.333z"/>
+                                        <path fill="currentColor" d="M5.832 4.5a.083.083 0 0 0-.083.083l.007.033c.013.03.043.051.076.051a.08.08 0 0 0 .077-.052l.007-.032l-.007-.032a.08.08 0 0 0-.044-.044zm.917.083a.917.917 0 0 1-1.828.094l-.005-.094l.005-.094a.916.916 0 0 1 .911-.822l.094.005c.46.047.823.435.823.911m7.417-.5a.5.5 0 1 1 0 1H8.332a.5.5 0 0 1 0-1zm2 4.875a.333.333 0 0 0-.334-.333H4.166a.333.333 0 0 0-.334.333v2.5c0 .185.15.334.334.334h11.666c.185 0 .334-.15.334-.334zm1 2.5c0 .737-.597 1.334-1.334 1.334H4.166a1.334 1.334 0 0 1-1.334-1.334v-2.5c0-.737.597-1.333 1.334-1.333h11.666c.737 0 1.334.596 1.334 1.333z"/>
+                                        <path fill="currentColor" d="M5.832 10.125a.083.083 0 0 0-.083.083l.007.033c.013.03.043.051.076.051a.08.08 0 0 0 .077-.052l.007-.032l-.007-.032a.08.08 0 0 0-.044-.044zm.917.083a.917.917 0 0 1-1.828.094l-.005-.094l.005-.094a.916.916 0 0 1 .911-.822l.094.005c.46.047.823.435.823.911m7.417-.5a.5.5 0 1 1 0 1H8.332a.5.5 0 0 1 0-1zm2 4.875a.333.333 0 0 0-.334-.333H4.166a.333.333 0 0 0-.334.333v2.5c0 .185.15.334.334.334h11.666c.185 0 .334-.15.334-.334zm1 2.5c0 .737-.597 1.334-1.334 1.334H4.166a1.334 1.334 0 0 1-1.334-1.334v-2.5c0-.736.597-1.333 1.334-1.333h11.666c.737 0 1.334.597 1.334 1.333z"/>
+                                        <path fill="currentColor" d="M5.832 15.75a.083.083 0 0 0-.083.083l.007.033c.013.03.043.051.076.051a.08.08 0 0 0 .077-.052l.007-.032l-.007-.032a.08.08 0 0 0-.044-.044zm.917.083a.917.917 0 0 1-1.828.094l-.005-.094l.005-.094a.916.916 0 0 1 .911-.822l.094.005c.46.047.823.435.823.911m7.417-.5a.5.5 0 1 1 0 1H8.332a.5.5 0 0 1 0-1z"/>
+                                    </svg>
+
+                                    <span class="menu-item-text" :class="sidebarToggle ? 'lg:hidden' : ''">
+                                        Master Data
+                                    </span>
+
+                                    <svg class="menu-item-arrow absolute right-2.5 top-1/2 -translate-y-1/2 stroke-current"
+                                        :class="[(selected === 'MasterKeuanganGroup') ? 'menu-item-arrow-active' : 'menu-item-arrow-inactive', sidebarToggle ? 'lg:hidden' : '']"
+                                        width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                        <path d="M4.79175 7.39584L10.0001 12.6042L15.2084 7.39585" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                                    </svg>
+                                </a>
+
+                                <!-- Dropdown Menu Start -->
+                                <div class="overflow-hidden transform translate"
+                                    :class="(selected === 'MasterKeuanganGroup') ? 'block' : 'hidden'">
+                                    <ul :class="sidebarToggle ? 'lg:hidden' : 'flex'"
+                                        class="flex flex-col gap-1 mt-2 menu-dropdown pl-9">
+                                        @can('keuangan.akun-keuangan.read')
+                                            <li>
+                                                <a href="{{ route('keuangan.akunKeuangan.index') }}"
+                                                    class="menu-dropdown-item group"
+                                                    :class="page === 'AkunKeuangan' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">
+                                                    Bagan Akun (COA)
+                                                </a>
+                                            </li>
+                                        @endcan
+                                        @can('keuangan.kategori-akun.read')
+                                            <li>
+                                                <a href="{{ route('keuangan.kategoriAkun.index') }}"
+                                                    class="menu-dropdown-item group"
+                                                    :class="page === 'KategoriAkun' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">
+                                                    Kategori Akun
+                                                </a>
+                                            </li>
+                                        @endcan
+                                        @can('keuangan.periode.read')
+                                            <li>
+                                                <a href="{{ route('keuangan.periodeKeuangan.index') }}"
+                                                    class="menu-dropdown-item group"
+                                                    :class="page === 'PeriodeKeuangan' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">
+                                                    Periode Keuangan
+                                                </a>
+                                            </li>
+                                        @endcan
+                                    </ul>
+                                </div>
+                                <!-- Dropdown Menu End -->
+                            </li>
+                        @endcanany
+
+                        {{-- Menu Upah Tukang dinonaktifkan sementara dari menu utama keuangan --}}
+                        {{--
                         <!-- Persetujuan Upah Borongan (Manager & Akuntan) -->
                         @canany(['keuangan.upah-borongan.manager.read', 'keuangan.upah-borongan.akuntan.read'])
                         <li>
@@ -1168,7 +1216,7 @@
                                 :class="(selected === 'upahBoronganKeuanganGroup') || (page === 'managerPersetujuanUpahProperti' || page === 'managerPersetujuanUpahKontraktor' || page === 'managerPersetujuanUpahKawasan' || page === 'akuntanPersetujuanUpahProperti' || page === 'akuntanPersetujuanUpahKontraktor' || page === 'akuntanPersetujuanUpahKawasan') ? 'menu-item-active' : 'menu-item-inactive'">
                                 <svg :class="(selected === 'upahBoronganKeuanganGroup') || (page === 'managerPersetujuanUpahProperti' || page === 'managerPersetujuanUpahKontraktor' || page === 'managerPersetujuanUpahKawasan' || page === 'akuntanPersetujuanUpahProperti' || page === 'akuntanPersetujuanUpahKontraktor' || page === 'akuntanPersetujuanUpahKawasan') ? 'text-brand-500 dark:text-brand-400' : 'text-gray-500 group-hover:text-gray-700 dark:text-gray-400 dark:group-hover:text-gray-300'"
                                     class="w-6 h-6 size-6" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                                    <path d="M10.5 8a3 3 0 1 0 0 6a3 3 0 0 0 0-6M9 11a1.5 1.5 0 1 1 3 0a1.5 1.5 0 0 1-3 0M2 7.25A2.25 2.25 0 0 1 4.25 5h12.5A2.25 2.25 0 0 1 19 7.25v3.924A6.5 6.5 0 0 0 17.5 11V9.5h-.75a2.25 2.25 0 0 1-2.25-2.25V6.5h-8v.75A2.25 2.25 0 0 1 4.25 9.5H3.5v3h.75a2.25 2.25 0 0 1 2.25 2.25v.75h4.813c-.154.478-.255.98-.294 1.5H4.25A2.25 2.25 0 0 1 2 14.75zM4.401 18.5h6.676c.08.523.223 1.026.421 1.5H7a3 3 0 0 1-2.599-1.5M20.5 11.732A6.5 6.5 0 0 0 22 12.81V10a3 3 0 0 0-1.5-2.599zM4.25 6.5a.75.75 0 0 0-.75.75V8h.75A.75.75 0 0 0 5 7.25V6.5zM17.5 8v-.75a.75.75 0 0 0-.75-.75H16v.75c0 .414.336.75.75.75zm-14 6.75c0 .414.336.75.75.75H5v-.75a.75.75 0 0 0-.75-.75H3.5zm10.778-.774a2 2 0 0 1-1.441 2.496l-.584.144a5.7 5.7 0 0 0 .006 1.808l.54.13a2 2 0 0 1 1.45 2.51l-.187.631c.44.386.94.699 1.484.922l.494-.519a2 2 0 0 1 2.899 0l.498.525a5.3 5.3 0 0 0 1.483-.913l-.198-.686a2 2 0 0 1 1.441-2.496l.584-.144a5.7 5 0 0 0-.006-1.808l-.54-.13a2 2 0 0 1-1.45-2.51l.187-.63a5.3 5.3 0 0 0-1.484-.922l-.493.518a2 2 0 0 1-2.9 0l-.498-.525a5.3 5.3 0 0 0-1.483.912zM17.5 19c-.8 0-1.45-.672-1.45-1.5S16.7 16 17.5 16s1.45.672 1.45 1.5S18.3 19 17.5 19" />
+                                    <path d="M10.5 8a3 3 0 1 0 0 6a3 3 0 0 0 0-6M9 11a1.5 1.5 0 1 1 3 0a1.5 1.5 0 0 1-3 0M2 7.25A2.25 2.25 0 0 1 4.25 5h12.5A2.25 2.25 0 0 1 19 7.25v3.924A6.5 6.5 0 0 0 17.5 11V9.5h-.75a2.25 2.25 0 0 1-2.25-2.25V6.5h-8v.75A2.25 2.25 0 0 1 4.25 9.5H3.5v3h.75a2.25 2.25 0 0 1 2.25 2.25v.75h4.813c-.154.478-.255.98-.294 1.5H4.25A2.25 2.25 0 0 1 2 14.75zM4.401 18.5h6.676c.08.523.223 1.026.421 1.5H7a3 3 0 0 1-2.599-1.5M20.5 11.732A6.5 6.5 0 0 0 22 12.81V10a3 3 0 0 0-1.5-2.599zM4.25 6.5a.75.75 0 0 0-.75.75V8h.75A.75.75 0 0 0 5 7.25V6.5zM17.5 8v-.75a.75.75 0 0 0-.75-.75H16v.75c0 .414.336.75.75.75zm-14 6.75c0 .414.336.75.75.75H5v-.75a.75.75 0 0 0-.75-.75H3.5zm10.778-.774a2 2 0 0 1-1.441 2.496l-.584.144a5.7 5.7 0 0 0 .006 1.808l.54.13a2 2 0 0 1 1.45 2.51l-.187.631c.44.386.94.699 1.484.922l.494-.519a2 2 0 0 1 2.899 0l.498.525a5.3 5.3 0 0 0 1.483-.913l-.198-.686a2 2 0 0 1 1.441-2.496l.584-.144a5.7 5.7 0 0 0-.006-1.808l-.54-.13a2 2 0 0 1-1.45-2.51l.187-.63a5.3 5.3 0 0 0-1.484-.922l-.493.518a2 2 0 0 1-2.9 0l-.498-.525a5.3 5.3 0 0 0-1.483.912zM17.5 19c-.8 0-1.45-.672-1.45-1.5S16.7 16 17.5 16s1.45.672 1.45 1.5S18.3 19 17.5 19" />
                                 </svg>
                                 <span class="menu-item-text" :class="sidebarToggle ? 'lg:hidden' : ''">Upah Borongan</span>
                                 <svg class="menu-item-arrow absolute right-2.5 top-1/2 -translate-y-1/2 stroke-current"
@@ -1199,7 +1247,6 @@
                             </div>
                         </li>
                         @endcanany
-
 
                         <!-- Upah Harian Tukang -->
                         @canany([
@@ -1244,7 +1291,7 @@
                             </div>
                         </li>
                         @endcanany
-
+                        --}}
                     </ul>
                 </div>
                 <!-- Menu Group - Keuangan -->

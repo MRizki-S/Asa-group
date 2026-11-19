@@ -12,6 +12,7 @@ use Database\Seeders\Master\PerumahaanSeeder as MasterPerumahaanSeeder;
 use Database\Seeders\Master\UbsSeeder as MasterUbsSeeder;
 use Database\Seeders\Permissions\EtalasePermissionSeeder;
 use Database\Seeders\Permissions\KeuanganPermissionPart1;
+use Database\Seeders\Permissions\KeuanganPermissionPart2Seeder;
 use Database\Seeders\Permissions\KeuanganUpahHarianSeeder;
 use Database\Seeders\Permissions\MarketingPermissionSeeder;
 use Database\Seeders\Permissions\MasterAgenPermissionSeeder;
@@ -55,6 +56,7 @@ class DatabaseSeeder extends Seeder
 
             // Keuangan Sistem
             KeuanganPermissionPart1::class,
+            KeuanganPermissionPart2Seeder::class,
             KeuanganUpahHarianSeeder::class,
 
             // Kpi

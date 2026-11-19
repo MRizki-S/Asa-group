@@ -6,9 +6,64 @@ use App\Models\AkunKeuangan;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use App\Models\KategoriAkunKeuangan;
+use App\Exports\AkunKeuanganExport;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Maatwebsite\Excel\Facades\Excel;
 
 class AkunKeuanganController extends Controller
 {
+    /**
+     * Ambil data akun keuangan dalam struktur pohon terurut yang sudah diflatkan.
+     */
+    public function getFlattenedAccounts()
+    {
+        $all = AkunKeuangan::with(['kategori', 'parent'])->get();
+        $grouped = $all->groupBy('parent_id');
+        $flat = [];
+
+        $traverse = function ($parentId, $level) use (&$traverse, &$flat, $grouped) {
+            if (!$grouped->has($parentId)) {
+                return;
+            }
+            $items = $grouped->get($parentId)->sortBy('kode_akun', SORT_NATURAL);
+            foreach ($items as $acc) {
+                $acc->depth = $level;
+                $flat[] = $acc;
+                $traverse($acc->id, $level + 1);
+            }
+        };
+
+        $traverse(null, 0);
+
+        return collect($flat);
+    }
+
+    /**
+     * Export Master Akun Keuangan ke Excel.
+     */
+    public function exportExcel()
+    {
+        $accounts = $this->getFlattenedAccounts();
+        $filename = 'Master_Akun_Keuangan_COA_' . date('Ymd_His') . '.xlsx';
+
+        return Excel::download(new AkunKeuanganExport($accounts), $filename);
+    }
+
+    /**
+     * Export Master Akun Keuangan ke PDF.
+     */
+    public function exportPdf()
+    {
+        $accounts = $this->getFlattenedAccounts();
+        $filename = 'Master_Akun_Keuangan_COA_' . date('Ymd_His') . '.pdf';
+
+        $pdf = Pdf::loadView('keuangan.akun-keuangan.export.pdf', [
+            'accounts' => $accounts,
+        ])->setPaper('a4', 'portrait');
+
+        return $pdf->stream($filename);
+    }
+
     /**
      * Display a listing of the resource.
      */
@@ -22,6 +77,9 @@ class AkunKeuanganController extends Controller
 
         return view('keuangan.akun-keuangan.index', [
             'akunKeuangan' => $akunKeuangan,
+            'totalAkun' => AkunKeuangan::count(),
+            'totalHeader' => AkunKeuangan::where('is_leaf', false)->count(),
+            'totalDetail' => AkunKeuangan::where('is_leaf', true)->count(),
             'breadcrumbs' => [
                 ['label' => 'Akun Keuangan', 'url' => route('keuangan.akunKeuangan.index')],
             ],
