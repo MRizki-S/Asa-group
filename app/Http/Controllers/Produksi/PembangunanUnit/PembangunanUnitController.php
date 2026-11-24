@@ -87,10 +87,10 @@ class PembangunanUnitController extends Controller
             $sumProgressQc = 0;
 
             foreach ($regularQcs as $qc) {
-                $qc->persentase_qc = (float) $qc->persentase;
+                $qc->persentase_qc = (int) round($qc->persentase);
             }
 
-            $unit->total_progres = (float) $unit->total_progres;
+            $unit->total_progres = (int) round($unit->total_progres);
             $unit->has_servis = $unit->pembangunanUnitQc->where('is_servis', true)->isNotEmpty();
 
             return $unit;
@@ -329,8 +329,8 @@ class PembangunanUnitController extends Controller
 
         return response()->json([
             'success' => true,
-            'new_qc_percentage' => $qc->persentase,
-            'new_total_percentage' => $unit->total_progres,
+            'new_qc_percentage' => (int) round($qc->persentase),
+            'new_total_percentage' => (int) round($unit->total_progres),
             'unit_status' => $newStatus,
             'qc_bar_color' => $barColor
         ]);

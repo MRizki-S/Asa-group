@@ -77,10 +77,10 @@
                             @endphp
                             <div id="bar-qc-{{ $qc->id }}"
                                 class="h-full {{ $initialBarColor }} rounded-full transition-all duration-500"
-                                style="width: {{ $qc->persentase }}%"></div>
+                                style="width: {{ round($qc->persentase) }}%"></div>
                         </div>
                         <span id="text-qc-{{ $qc->id }}"
-                            class="text-xs font-bold text-blue-600 min-w-[30px] text-right">{{ $qc->persentase }}%</span>
+                            class="text-xs font-bold text-blue-600 min-w-[30px] text-right">{{ round($qc->persentase) }}%</span>
                     </div>
                 </div>
             </div>

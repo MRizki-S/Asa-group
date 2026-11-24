@@ -129,7 +129,7 @@
                             'text-green-600 dark:text-green-400': unitStatus === 'selesai',
                             'text-yellow-600 dark:text-yellow-400': unitStatus === 'selesai dengan catatan'
                         }">
-                        {{ $data->total_progres }}%
+                        {{ round($data->total_progres) }}%
                     </span>
                 </div>
                 <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 overflow-hidden">
@@ -139,7 +139,7 @@
                             'bg-green-500': unitStatus === 'selesai',
                             'bg-yellow-500': unitStatus === 'selesai dengan catatan'
                         }"
-                        style="width: {{ $data->total_progres }}%"></div>
+                        style="width: {{ round($data->total_progres) }}%"></div>
                 </div>
             </div>
 

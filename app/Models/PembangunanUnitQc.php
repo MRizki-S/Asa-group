@@ -78,10 +78,18 @@ class PembangunanUnitQc extends Model
             $totalBobotTasks = (float) $tasks->sum('bobot');
             $selesaiBobot = (float) $tasks->where('selesai', 1)->sum('bobot');
             $persen = $totalBobotTasks > 0 ? (($selesaiBobot / $totalBobotTasks) * 100) : $selesaiBobot;
-            return min(100, round($persen, 2));
+            $rounded = (int) round($persen);
+            if ($rounded >= 100 && $selesaiBobot < $totalBobotTasks) {
+                $rounded = 99;
+            }
+            return min(100, $rounded);
         }
 
         $selesai = $tasks->where('selesai', 1)->count();
-        return round(($selesai / $total) * 100);
+        $rounded = (int) round(($selesai / $total) * 100);
+        if ($rounded >= 100 && $selesai < $total) {
+            $rounded = 99;
+        }
+        return min(100, $rounded);
     }
 }

@@ -207,14 +207,14 @@
                                                 class="flex flex-col items-center justify-center w-full h-full min-h-[50px] {{ $servisBg }} {{ $servisText }} transition-all group">
                                                 <span class="text-xs font-black"><i class="fa-solid fa-wrench mr-1"></i> Masa Servis</span>
                                                 <span class="text-[9px] uppercase font-bold opacity-90 group-hover:opacity-100">
-                                                    {{ $item->status_pembangunan }} ({{ $item->total_progres }}%)
+                                                    {{ $item->status_pembangunan }} ({{ round($item->total_progres) }}%)
                                                 </span>
                                             </a>
                                             @else
                                             <div class="flex flex-col items-center justify-center w-full h-full min-h-[50px] {{ $servisBg }} {{ $servisText }}">
                                                 <span class="text-xs font-black"><i class="fa-solid fa-wrench mr-1"></i> Masa Servis</span>
                                                 <span class="text-[9px] uppercase font-bold opacity-90">
-                                                    {{ $item->status_pembangunan }} ({{ $item->total_progres }}%)
+                                                    {{ $item->status_pembangunan }} ({{ round($item->total_progres) }}%)
                                                 </span>
                                             </div>
                                             @endcan
@@ -239,7 +239,7 @@
                                             <a href="{{ route('produksi.pembangunanUnit.show', $item->id) }}"
                                                 class="flex flex-col items-center justify-center w-full h-full min-h-[50px] {{ $bgClass }} {{ $textClass }} transition-all group">
                                                 <span class="text-sm font-black">{!! $statusIcon !!}
-                                                    {{ $item->total_progres }}%</span>
+                                                    {{ round($item->total_progres) }}%</span>
                                                 <span
                                                     class="text-[9px] uppercase font-bold opacity-80 group-hover:opacity-100">
                                                     {{ $item->status_pembangunan }}
@@ -248,7 +248,7 @@
                                             @else
                                             <div class="flex flex-col items-center justify-center w-full h-full min-h-[50px] {{ $bgClass }} {{ $textClass }}">
                                                 <span class="text-sm font-black">{!! $statusIcon !!}
-                                                    {{ $item->total_progres }}%</span>
+                                                    {{ round($item->total_progres) }}%</span>
                                                 <span class="text-[9px] uppercase font-bold opacity-80">
                                                     {{ $item->status_pembangunan }}
                                                 </span>
@@ -333,7 +333,7 @@
                     <div class="grid grid-cols-1 min-[480px]:grid-cols-2 gap-2.5">
                         @forelse ($allPembangunanUnit as $item)
                             @php
-                                $progres = $item->total_progres;
+                                $progres = round($item->total_progres);
                                 $bgClass = 'bg-blue-500';
                                 $barColor = 'bg-blue-500';
                                 $textClass = 'text-white';

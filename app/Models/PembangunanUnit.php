@@ -104,13 +104,27 @@ class PembangunanUnit extends Model
                 $ratio = $totalBobotSum > 0 ? ($bobotQc / $totalBobotSum) : ($bobotQc / 100);
                 $totalUnitProgres += ($qc->persentase * $ratio);
             }
-            return min(100, round($totalUnitProgres, 2));
+            $rounded = (int) round($totalUnitProgres);
+            if ($rounded >= 100 && $totalUnitProgres < 100) {
+                $allDone = $qcs->every(fn($q) => $q->pembangunanUnitQcTask->every(fn($t) => $t->selesai == 1));
+                if (!$allDone) {
+                    $rounded = 99;
+                }
+            }
+            return min(100, $rounded);
         }
 
         $totalPersen = 0;
         foreach ($qcs as $qc) {
             $totalPersen += $qc->persentase;
         }
-        return round($totalPersen / $qcs->count());
+        $rounded = (int) round($totalPersen / $qcs->count());
+        if ($rounded >= 100) {
+            $allDone = $qcs->every(fn($q) => $q->pembangunanUnitQcTask->every(fn($t) => $t->selesai == 1));
+            if (!$allDone) {
+                $rounded = 99;
+            }
+        }
+        return min(100, $rounded);
     }
 }
