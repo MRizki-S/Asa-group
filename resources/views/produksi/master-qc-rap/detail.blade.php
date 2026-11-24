@@ -12,6 +12,15 @@
         <div class="mb-6 flex justify-between items-center">
             <h2 class="text-xl font-bold text-gray-800 dark:text-white">Review Master QC & RAP</h2>
             <div class="flex gap-3">
+                <form action="{{ route('produksi.masterQcRap.syncBobot', $container->id) }}" method="POST"
+                    onsubmit="return confirm('Sinkronkan bobot template QC ini ke seluruh unit aktif yang sedang dalam proses pembangunan?');">
+                    @csrf
+                    <button type="submit"
+                        class="px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-medium hover:bg-emerald-700 transition flex items-center gap-1.5 shadow-sm">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                        Sync Bobot ke Unit Aktif
+                    </button>
+                </form>
                 <a href="{{ route('produksi.masterQcRap.edit', $container->id) }}"
                     class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition">
                     Edit
@@ -61,7 +70,12 @@
                                 {{ $qc->qc_ke }}
                             </div>
                             <div>
-                                <h4 class="text-base font-bold text-gray-800 dark:text-white">{{ $qc->nama_qc }}</h4>
+                                <div class="flex items-center gap-2">
+                                    <h4 class="text-base font-bold text-gray-800 dark:text-white">{{ $qc->nama_qc }}</h4>
+                                    <span class="px-2 py-0.5 text-xs font-semibold rounded bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300">
+                                        Bobot QC: {{ (float) $qc->bobot }}%
+                                    </span>
+                                </div>
                                 <p class="text-[10px] text-gray-400 uppercase tracking-widest">{{ $qc->tugas->count() }} Tugas</p>
                             </div>
                         </div>
@@ -89,11 +103,16 @@
                                 <p class="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mb-3">
                                     Daftar Checklist Tugas
                                 </p>
-                                <ul class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-2 ml-3">
+                                <ul class="grid grid-cols-1 md:grid-cols-2 gap-3">
                                     @foreach ($qc->tugas as $tugas)
-                                        <li class="flex items-start gap-3 text-sm text-gray-600 dark:text-gray-300">
-                                            <span class="text-gray-400 mt-1 select-none">•</span>
-                                            {{ $tugas->tugas }}
+                                        <li class="flex items-center justify-between text-sm text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-700/40 px-3.5 py-2 rounded-lg border border-gray-100 dark:border-gray-700/50">
+                                            <div class="flex items-center gap-2.5">
+                                                <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
+                                                <span>{{ $tugas->tugas }}</span>
+                                            </div>
+                                            <span class="text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 px-2 py-0.5 rounded border border-blue-100 dark:border-blue-800">
+                                                {{ (float) $tugas->bobot }}%
+                                            </span>
                                         </li>
                                     @endforeach
                                 </ul>

@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class MasterQcUrutan extends Model
 {
     protected $table = 'master_qc_urutan';
-    protected $fillable = ['master_qc_container_id', 'qc_ke', 'nama_qc'];
+    protected $fillable = ['master_qc_container_id', 'qc_ke', 'nama_qc', 'bobot'];
 
     public function qcContainer()
     {

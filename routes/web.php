@@ -840,6 +840,7 @@ Route::middleware('auth')->prefix('keuangan')->group(function () {
 // Produksi
 Route::middleware('auth')->prefix('produksi')->group(function () {
     // Master QC RAP
+    Route::post('master-qc-rap/{id}/sync-bobot', [MasterQcRapController::class, 'syncBobot'])->name('produksi.masterQcRap.syncBobot');
     Route::resource('master-qc-rap', MasterQcRapController::class)->middleware('can:produksi.properti.master-qc-rap.read')->names('produksi.masterQcRap');
 
     // Penamaan Upah

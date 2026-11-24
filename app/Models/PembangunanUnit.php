@@ -95,6 +95,18 @@ class PembangunanUnit extends Model
         $qcs = $this->pembangunanUnitQc->where('is_servis', false);
         if ($qcs->count() == 0) return 0;
 
+        $hasCustomBobotQc = $qcs->whereNotNull('bobot')->where('bobot', '>', 0)->count() > 0;
+        if ($hasCustomBobotQc) {
+            $totalBobotSum = (float) $qcs->sum('bobot');
+            $totalUnitProgres = 0;
+            foreach ($qcs as $qc) {
+                $bobotQc = (float) ($qc->bobot ?? 0);
+                $ratio = $totalBobotSum > 0 ? ($bobotQc / $totalBobotSum) : ($bobotQc / 100);
+                $totalUnitProgres += ($qc->persentase * $ratio);
+            }
+            return min(100, round($totalUnitProgres, 2));
+        }
+
         $totalPersen = 0;
         foreach ($qcs as $qc) {
             $totalPersen += $qc->persentase;

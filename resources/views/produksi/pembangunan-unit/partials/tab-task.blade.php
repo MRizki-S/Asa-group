@@ -32,7 +32,14 @@
                     :class="{ 'bg-gray-300': status === 'belum sesuai', 'bg-green-500': status === 'sesuai', 'bg-yellow-500': status === 'sesuai dengan catatan' }">
                 </div>
                 <div>
-                    <p class="text-sm font-semibold text-gray-700 dark:text-gray-200">{{ $task->tugas }}</p>
+                    <div class="flex items-center gap-2">
+                        <p class="text-sm font-semibold text-gray-700 dark:text-gray-200">{{ $task->tugas }}</p>
+                        @if ($task->bobot > 0)
+                            <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                                {{ (float) $task->bobot }}%
+                            </span>
+                        @endif
+                    </div>
                     {{-- Preview Catatan jika ada --}}
                     @if ($task->catatan)
                         <p class="text-[10px] text-blue-600 dark:text-blue-400 font-medium italic">Note:

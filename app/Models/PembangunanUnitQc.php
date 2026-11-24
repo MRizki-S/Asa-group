@@ -12,6 +12,7 @@ class PembangunanUnitQc extends Model
         'master_qc_urutan_id',
         'qc_urutan_ke',
         'nama_qc',
+        'bobot',
         'is_servis',
         'tanggal_mulai',
         'tanggal_selesai'
@@ -68,9 +69,19 @@ class PembangunanUnitQc extends Model
 
     public function getPersentaseAttribute()
     {
-        $total = $this->pembangunanUnitQcTask->count();
+        $tasks = $this->pembangunanUnitQcTask;
+        $total = $tasks->count();
         if ($total == 0) return 0;
-        $selesai = $this->pembangunanUnitQcTask->where('selesai', 1)->count();
+
+        $hasCustomBobot = $tasks->whereNotNull('bobot')->where('bobot', '>', 0)->count() > 0;
+        if ($hasCustomBobot) {
+            $totalBobotTasks = (float) $tasks->sum('bobot');
+            $selesaiBobot = (float) $tasks->where('selesai', 1)->sum('bobot');
+            $persen = $totalBobotTasks > 0 ? (($selesaiBobot / $totalBobotTasks) * 100) : $selesaiBobot;
+            return min(100, round($persen, 2));
+        }
+
+        $selesai = $tasks->where('selesai', 1)->count();
         return round(($selesai / $total) * 100);
     }
 }

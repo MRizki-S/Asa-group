@@ -50,7 +50,14 @@
                             class="flex-shrink-0 flex items-center justify-center w-7 h-7 rounded-lg bg-blue-600 text-white font-bold text-xs shadow-md">
                             {{ $qcNumber++ }}
                         </div>
-                        <h4 class="flex-1 font-bold text-gray-700 dark:text-gray-200 truncate text-sm">{{ $qc->nama_qc }}</h4>
+                        <div class="flex-1 flex items-center gap-2 truncate">
+                            <h4 class="font-bold text-gray-700 dark:text-gray-200 truncate text-sm">{{ $qc->nama_qc }}</h4>
+                            @if ($qc->bobot > 0)
+                                <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                                    Bobot: {{ (float) $qc->bobot }}%
+                                </span>
+                            @endif
+                        </div>
                         <i class="fa-solid fa-chevron-down transition-transform duration-300 text-gray-400 flex-shrink-0"
                             :class="selected === {{ $index }} ? 'rotate-180' : ''"></i>
                     </div>

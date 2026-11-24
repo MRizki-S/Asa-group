@@ -11,7 +11,11 @@
         fn($u) => [
             'qc_ke' => $u->qc_ke,
             'nama_qc' => $u->nama_qc,
-            'tugas' => $u->tugas->pluck('tugas')->toArray(),
+            'bobot' => (float) $u->bobot,
+            'tugas' => $u->tugas->map(fn($t) => [
+                'tugas' => $t->tugas,
+                'bobot' => (float) $t->bobot,
+            ])->values()->toArray(),
         ],
     ),
 ),
@@ -60,7 +64,7 @@
             </div>
         @endif
 
-        <form action="{{ route('produksi.masterQcRap.update', $container->id) }}" method="POST" x-data="{ submitting: false }" @submit="if(submitting) { $event.preventDefault(); return; }; submitting = true">
+        <form action="{{ route('produksi.masterQcRap.update', $container->id) }}" method="POST" x-data="{ submitting: false }" @submit="if(submitting) { $event.preventDefault(); return; }; if (!validateForm($event)) return; submitting = true">
             @csrf
             @method('PUT')
 
@@ -132,6 +136,20 @@
                 @include('produksi.master-qc-rap.partials.tab-qc')
                 @include('produksi.master-qc-rap.partials.tab-bahan')
                 @include('produksi.master-qc-rap.partials.tab-upah')
+            </div>
+
+            {{-- Checkbox Sinkronisasi ke Unit Aktif --}}
+            <div class="mt-6 p-4 rounded-xl border border-blue-200 bg-blue-50/70 dark:border-blue-900/50 dark:bg-blue-900/20 flex items-start gap-3">
+                <input type="checkbox" name="sync_pembangunan_unit" id="sync_pembangunan_unit" value="1" checked
+                    class="mt-1 w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500">
+                <div>
+                    <label for="sync_pembangunan_unit" class="text-sm font-bold text-gray-800 dark:text-gray-200 cursor-pointer">
+                        Sinkronkan perubahan bobot ini ke pembangunan unit yang sedang berjalan (status 'proses')
+                    </label>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                        Secara otomatis memperbarui nilai bobot langkah QC dan tugas pada seluruh unit aktif yang menggunakan template QC ini. Persentase progres unit akan langsung terkalkulasi ulang dengan bobot baru.
+                    </p>
+                </div>
             </div>
 
             {{-- Footer --}}
@@ -209,8 +227,12 @@
                     this.qcGroups.push({
                         qc_ke: next,
                         nama_qc: `QC-${next}`,
-                        tugas: ['']
+                        bobot: 0,
+                        tugas: [
+                            { tugas: '', bobot: 100.00 }
+                        ]
                     });
+                    this.autoBalanceQc();
                 },
 
                 removeQc(index) {
@@ -227,6 +249,7 @@
                         if (r.isConfirmed) {
                             this.qcGroups.splice(index, 1);
                             this.recalculateQcKe();
+                            this.autoBalanceQc();
                             this.bahanGroups = this.bahanGroups.filter(b => b.urutan_idx !== index);
                             this.upahGroups = this.upahGroups.filter(u => u.urutan_idx !== index);
 
@@ -249,11 +272,98 @@
                 },
 
                 addTugas(idx) {
-                    this.qcGroups[idx].tugas.push('');
+                    this.qcGroups[idx].tugas.push({ tugas: '', bobot: 0 });
+                    this.autoBalanceTasks(idx);
                 },
 
                 removeTugas(idx, tIdx) {
                     this.qcGroups[idx].tugas.splice(tIdx, 1);
+                    this.autoBalanceTasks(idx);
+                },
+
+                totalQcBobot() {
+                    if (!this.qcGroups || this.qcGroups.length === 0) return 0;
+                    const sum = this.qcGroups.reduce((acc, q) => acc + (parseFloat(q.bobot) || 0), 0);
+                    return parseFloat(sum.toFixed(2));
+                },
+
+                totalTaskBobot(qcIndex) {
+                    if (!this.qcGroups[qcIndex] || !this.qcGroups[qcIndex].tugas) return 0;
+                    const tasks = this.qcGroups[qcIndex].tugas;
+                    const sum = tasks.reduce((acc, t) => {
+                        const b = typeof t === 'object' ? t.bobot : 0;
+                        return acc + (parseFloat(b) || 0);
+                    }, 0);
+                    return parseFloat(sum.toFixed(2));
+                },
+
+                autoBalanceQc() {
+                    const n = this.qcGroups.length;
+                    if (n === 0) return;
+                    const each = parseFloat((100 / n).toFixed(2));
+                    let sum = 0;
+                    for (let i = 0; i < n; i++) {
+                        if (i === n - 1) {
+                            this.qcGroups[i].bobot = parseFloat((100 - sum).toFixed(2));
+                        } else {
+                            this.qcGroups[i].bobot = each;
+                            sum += each;
+                        }
+                    }
+                },
+
+                autoBalanceTasks(qcIndex) {
+                    if (!this.qcGroups[qcIndex] || !this.qcGroups[qcIndex].tugas) return;
+                    const tasks = this.qcGroups[qcIndex].tugas;
+                    const n = tasks.length;
+                    if (n === 0) return;
+                    const each = parseFloat((100 / n).toFixed(2));
+                    let sum = 0;
+                    for (let i = 0; i < n; i++) {
+                        if (i === n - 1) {
+                            tasks[i].bobot = parseFloat((100 - sum).toFixed(2));
+                        } else {
+                            tasks[i].bobot = each;
+                            sum += each;
+                        }
+                    }
+                },
+
+                validateForm(e) {
+                    if (this.qcGroups.length > 0) {
+                        const totalQc = this.totalQcBobot();
+                        if (Math.abs(totalQc - 100) > 0.5) {
+                            e.preventDefault();
+                            this.tab = 'qc';
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Total Bobot QC Tidak 100%',
+                                text: `Total bobot langkah QC saat ini adalah ${totalQc}%. Total harus tepat 100%. Silakan sesuaikan atau klik 'Bagi Rata QC'.`,
+                                confirmButtonColor: '#2563eb'
+                            });
+                            return false;
+                        }
+
+                        for (let i = 0; i < this.qcGroups.length; i++) {
+                            const qc = this.qcGroups[i];
+                            if (qc.tugas && qc.tugas.length > 0) {
+                                const totalTask = this.totalTaskBobot(i);
+                                if (Math.abs(totalTask - 100) > 0.5) {
+                                    e.preventDefault();
+                                    this.tab = 'qc';
+                                    const nama = qc.nama_qc || `QC-${qc.qc_ke}`;
+                                    Swal.fire({
+                                        icon: 'error',
+                                        title: `Bobot Tugas '${nama}' Belum 100%`,
+                                        text: `Total bobot tugas pada ${nama} saat ini adalah ${totalTask}%. Total harus tepat 100%. Silakan sesuaikan atau klik 'Bagi Rata Tugas'.`,
+                                        confirmButtonColor: '#2563eb'
+                                    });
+                                    return false;
+                                }
+                            }
+                        }
+                    }
+                    return true;
                 },
 
                 addBahan(indexQC) {

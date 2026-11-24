@@ -10,6 +10,7 @@ class PembangunanUnitQcTask extends Model
     protected $fillable = [
         'pembangunan_unit_qc_id',
         'tugas',
+        'bobot',
         'selesai',
         'keterangan_selesai',
         'catatan'

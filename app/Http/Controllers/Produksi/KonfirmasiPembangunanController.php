@@ -100,6 +100,7 @@ class KonfirmasiPembangunanController extends Controller
                     'master_qc_urutan_id' => $urutan->id,
                     'qc_urutan_ke' => $urutan->qc_ke,
                     'nama_qc' => $urutan->nama_qc,
+                    'bobot' => $urutan->bobot ?? 0,
                     'tanggal_mulai' => $key == 0 ? now() : null,
                     'tanggal_selesai' => null,
                 ]);
@@ -108,6 +109,7 @@ class KonfirmasiPembangunanController extends Controller
                     PembangunanUnitQcTask::create([
                         'pembangunan_unit_qc_id' => $pembangunanUnitQc->id,
                         'tugas' => $task->tugas,
+                        'bobot' => $task->bobot ?? 0,
                         'selesai' => false,
                     ]);
                 }

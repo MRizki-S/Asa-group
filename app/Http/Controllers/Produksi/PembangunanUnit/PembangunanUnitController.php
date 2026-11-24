@@ -87,15 +87,10 @@ class PembangunanUnitController extends Controller
             $sumProgressQc = 0;
 
             foreach ($regularQcs as $qc) {
-                $totalTask = $qc->pembangunanUnitQcTask->count();
-                $taskSelesai = $qc->pembangunanUnitQcTask->where('selesai', 1)->count();
-                $qcProgress = $totalTask > 0 ? ($taskSelesai / $totalTask) * 100 : 0;
-
-                $qc->persentase_qc = round($qcProgress, 2);
-                $sumProgressQc += $qcProgress;
+                $qc->persentase_qc = (float) $qc->persentase;
             }
 
-            $unit->total_progres = $totalQc > 0 ? round($sumProgressQc / $totalQc, 2) : 0;
+            $unit->total_progres = (float) $unit->total_progres;
             $unit->has_servis = $unit->pembangunanUnitQc->where('is_servis', true)->isNotEmpty();
 
             return $unit;
@@ -304,6 +299,9 @@ class PembangunanUnitController extends Controller
             'keterangan_selesai' => $request->keterangan_selesai,
             'selesai' => in_array($request->keterangan_selesai, ['sesuai', 'sesuai dengan catatan']) ? 1 : 0,
         ]);
+
+        $qc->refresh();
+        $unit->refresh();
 
         $allTasksInQc = $qc->pembangunanUnitQcTask;
         $totalTasks = $allTasksInQc->count();

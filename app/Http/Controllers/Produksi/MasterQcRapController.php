@@ -12,6 +12,7 @@ use App\Models\MasterRapUpah;
 use App\Models\MasterSatuan;
 use App\Models\MasterUpah;
 use App\Models\Type;
+use App\Models\PembangunanUnit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -78,10 +79,16 @@ class MasterQcRapController extends Controller
             'qc' => 'nullable|array',
             'qc.*.qc_ke' => 'required_with:qc|integer',
             'qc.*.nama_qc' => 'required_with:qc|string',
+            'qc.*.bobot' => 'nullable|numeric|min:0|max:100',
             'qc.*.tugas' => 'nullable|array',
             'bahan' => 'nullable|array',
             'upah' => 'nullable|array',
         ]);
+
+        $bobotError = $this->validateBobot($request);
+        if ($bobotError) {
+            return back()->withInput()->withErrors(['error' => $bobotError]);
+        }
 
         try {
             DB::beginTransaction();
@@ -93,21 +100,44 @@ class MasterQcRapController extends Controller
 
             $urutanIds = [];
             if ($request->has('qc') && is_array($request->qc)) {
+                $countQc = count($request->qc);
+                $defaultQcBobot = $countQc > 0 ? round(100 / $countQc, 2) : 0;
+
                 foreach ($request->qc as $index => $qcItem) {
+                    $bobotQc = isset($qcItem['bobot']) && $qcItem['bobot'] !== ''
+                        ? (float) $qcItem['bobot']
+                        : $defaultQcBobot;
+
                     $urutan = MasterQcUrutan::create([
                         'master_qc_container_id' => $container->id,
                         'qc_ke' => $qcItem['qc_ke'],
                         'nama_qc' => $qcItem['nama_qc'],
+                        'bobot' => $bobotQc,
                     ]);
 
                     if (isset($qcItem['tugas']) && is_array($qcItem['tugas'])) {
-                        foreach ($qcItem['tugas'] as $deskripsi) {
-                            if (!empty($deskripsi)) {
-                                MasterQcTugas::create([
-                                    'master_qc_urutan_id' => $urutan->id,
-                                    'tugas' => $deskripsi,
-                                ]);
+                        $tasksFiltered = [];
+                        foreach ($qcItem['tugas'] as $tItem) {
+                            $desc = is_array($tItem) ? ($tItem['tugas'] ?? '') : $tItem;
+                            if (!empty(trim($desc))) {
+                                $tasksFiltered[] = $tItem;
                             }
+                        }
+
+                        $countTasks = count($tasksFiltered);
+                        $defaultTaskBobot = $countTasks > 0 ? round(100 / $countTasks, 2) : 0;
+
+                        foreach ($tasksFiltered as $tItem) {
+                            $deskripsi = is_array($tItem) ? ($tItem['tugas'] ?? '') : $tItem;
+                            $bobotTask = is_array($tItem) && isset($tItem['bobot']) && $tItem['bobot'] !== ''
+                                ? (float) $tItem['bobot']
+                                : $defaultTaskBobot;
+
+                            MasterQcTugas::create([
+                                'master_qc_urutan_id' => $urutan->id,
+                                'tugas' => $deskripsi,
+                                'bobot' => $bobotTask,
+                            ]);
                         }
                     }
 
@@ -193,9 +223,17 @@ class MasterQcRapController extends Controller
             'type_id' => 'required|exists:type,id',
             'nama_container' => 'required|string|max:255',
             'qc' => 'nullable|array',
+            'qc.*.qc_ke' => 'required_with:qc|integer',
+            'qc.*.nama_qc' => 'required_with:qc|string',
+            'qc.*.bobot' => 'nullable|numeric|min:0|max:100',
             'bahan' => 'nullable|array',
             'upah' => 'nullable|array',
         ]);
+
+        $bobotError = $this->validateBobot($request);
+        if ($bobotError) {
+            return back()->withInput()->withErrors(['error' => $bobotError]);
+        }
 
         try {
             DB::beginTransaction();
@@ -217,23 +255,46 @@ class MasterQcRapController extends Controller
             $urutanIdsMap = [];
 
             if ($request->has('qc') && is_array($request->qc)) {
+                $countQc = count($request->qc);
+                $defaultQcBobot = $countQc > 0 ? round(100 / $countQc, 2) : 0;
+
                 foreach ($request->qc as $index => $qcItem) {
+                    $bobotQc = isset($qcItem['bobot']) && $qcItem['bobot'] !== ''
+                        ? (float) $qcItem['bobot']
+                        : $defaultQcBobot;
+
                     $urutan = MasterQcUrutan::create([
                         'master_qc_container_id' => $container->id,
                         'qc_ke' => $qcItem['qc_ke'],
                         'nama_qc' => $qcItem['nama_qc'],
+                        'bobot' => $bobotQc,
                     ]);
 
                     $urutanIdsMap[$index] = $urutan->id;
 
                     if (isset($qcItem['tugas']) && is_array($qcItem['tugas'])) {
-                        foreach ($qcItem['tugas'] as $deskripsi) {
-                            if (!empty($deskripsi)) {
-                                MasterQcTugas::create([
-                                    'master_qc_urutan_id' => $urutan->id,
-                                    'tugas' => $deskripsi,
-                                ]);
+                        $tasksFiltered = [];
+                        foreach ($qcItem['tugas'] as $tItem) {
+                            $desc = is_array($tItem) ? ($tItem['tugas'] ?? '') : $tItem;
+                            if (!empty(trim($desc))) {
+                                $tasksFiltered[] = $tItem;
                             }
+                        }
+
+                        $countTasks = count($tasksFiltered);
+                        $defaultTaskBobot = $countTasks > 0 ? round(100 / $countTasks, 2) : 0;
+
+                        foreach ($tasksFiltered as $tItem) {
+                            $deskripsi = is_array($tItem) ? ($tItem['tugas'] ?? '') : $tItem;
+                            $bobotTask = is_array($tItem) && isset($tItem['bobot']) && $tItem['bobot'] !== ''
+                                ? (float) $tItem['bobot']
+                                : $defaultTaskBobot;
+
+                            MasterQcTugas::create([
+                                'master_qc_urutan_id' => $urutan->id,
+                                'tugas' => $deskripsi,
+                                'bobot' => $bobotTask,
+                            ]);
                         }
                     }
                 }
@@ -272,14 +333,146 @@ class MasterQcRapController extends Controller
                 }
             }
 
+            $syncedCount = 0;
+            if ($request->boolean('sync_pembangunan_unit')) {
+                $syncedCount = $this->syncBobotToActiveUnits($container->id);
+            }
+
             DB::commit();
-            return redirect()->route('produksi.masterQcRap.index')->with('success', 'Data Master Berhasil Diperbarui!');
+
+            $msg = 'Data Master Berhasil Diperbarui!';
+            if ($syncedCount > 0) {
+                $msg .= " Bobot juga telah disinkronkan ke {$syncedCount} pembangunan unit yang aktif.";
+            }
+
+            return redirect()->route('produksi.masterQcRap.index')->with('success', $msg);
         } catch (\Exception $e) {
             DB::rollBack();
             return back()
                 ->withInput()
                 ->withErrors(['error' => 'Gagal Update: ' . $e->getMessage()]);
         }
+    }
+
+    /**
+     * Sinkronkan bobot langkah QC dan tugas ke pembangunan_unit yang sedang berjalan (status 'proses')
+     */
+    public function syncBobot(Request $request, $id)
+    {
+        try {
+            $count = $this->syncBobotToActiveUnits($id);
+            return redirect()->back()->with('success', "Bobot QC dan Tugas berhasil disinkronkan ke {$count} pembangunan unit yang aktif!");
+        } catch (\Exception $e) {
+            return redirect()->back()->withErrors(['error' => 'Gagal sinkronisasi bobot: ' . $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Helper validasi bobot QC dan Tugas
+     */
+    private function validateBobot(Request $request)
+    {
+        if ($request->has('qc') && is_array($request->qc) && count($request->qc) > 0) {
+            $totalQcBobot = 0;
+            $hasAnyQcBobot = false;
+            foreach ($request->qc as $qcItem) {
+                if (isset($qcItem['bobot']) && $qcItem['bobot'] !== '') {
+                    $hasAnyQcBobot = true;
+                    $totalQcBobot += (float) $qcItem['bobot'];
+                }
+            }
+
+            if ($hasAnyQcBobot && (round($totalQcBobot, 1) < 99.5 || round($totalQcBobot, 1) > 100.5)) {
+                return "Total bobot langkah QC harus 100% (saat ini: {$totalQcBobot}%).";
+            }
+
+            foreach ($request->qc as $idx => $qcItem) {
+                if (!empty($qcItem['tugas']) && is_array($qcItem['tugas'])) {
+                    $totalTaskBobot = 0;
+                    $hasAnyTaskBobot = false;
+                    $validTasksCount = 0;
+                    foreach ($qcItem['tugas'] as $tItem) {
+                        $desc = is_array($tItem) ? ($tItem['tugas'] ?? '') : $tItem;
+                        if (!empty(trim($desc))) {
+                            $validTasksCount++;
+                            if (is_array($tItem) && isset($tItem['bobot']) && $tItem['bobot'] !== '') {
+                                $hasAnyTaskBobot = true;
+                                $totalTaskBobot += (float) $tItem['bobot'];
+                            }
+                        }
+                    }
+
+                    if ($validTasksCount > 0 && $hasAnyTaskBobot && (round($totalTaskBobot, 1) < 99.5 || round($totalTaskBobot, 1) > 100.5)) {
+                        $namaQc = $qcItem['nama_qc'] ?? "QC Langkah " . ($idx + 1);
+                        return "Total bobot tugas pada '{$namaQc}' harus 100% (saat ini: {$totalTaskBobot}%).";
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Sinkronisasi bobot dari master QC container ke unit-unit aktif
+     */
+    private function syncBobotToActiveUnits($containerId)
+    {
+        $container = MasterQcContainer::with(['urutan.tugas'])->findOrFail($containerId);
+
+        $activePembangunans = PembangunanUnit::where('qc_container_id', $container->id)
+            ->whereNotIn('status_pembangunan', ['selesai', 'selesai dengan catatan'])
+            ->with(['pembangunanUnitQc.pembangunanUnitQcTask'])
+            ->get();
+
+        $count = 0;
+        foreach ($activePembangunans as $pembangunan) {
+            foreach ($container->urutan as $urutan) {
+                // Cari QC terkait pada pembangunan unit berdasarkan master_qc_urutan_id atau qc_urutan_ke
+                $unitQc = $pembangunan->pembangunanUnitQc
+                    ->where('is_servis', false)
+                    ->first(function ($q) use ($urutan) {
+                        return $q->master_qc_urutan_id == $urutan->id || $q->qc_urutan_ke == $urutan->qc_ke;
+                    });
+
+                if ($unitQc) {
+                    $unitQc->update([
+                        'bobot' => $urutan->bobot,
+                        'master_qc_urutan_id' => $urutan->id,
+                    ]);
+
+                    $unitTasks = $unitQc->pembangunanUnitQcTask;
+                    $usedUnitTaskIds = [];
+                    $matchedMasterIds = [];
+
+                    // 1. Pass pertama: cocokkan berdasarkan nama tugas yang persis
+                    foreach ($urutan->tugas as $tugasMaster) {
+                        $matched = $unitTasks->first(function ($ut) use ($tugasMaster, $usedUnitTaskIds) {
+                            return !in_array($ut->id, $usedUnitTaskIds) && strcasecmp(trim($ut->tugas), trim($tugasMaster->tugas)) === 0;
+                        });
+
+                        if ($matched) {
+                            $matched->update(['bobot' => $tugasMaster->bobot]);
+                            $usedUnitTaskIds[] = $matched->id;
+                            $matchedMasterIds[] = $tugasMaster->id;
+                        }
+                    }
+
+                    // 2. Pass kedua: untuk task unit yang belum cocok nama, pasangkan berurutan dengan master task yang tersisa
+                    $remainingMasterTasks = $urutan->tugas->whereNotIn('id', $matchedMasterIds)->values();
+                    $remainingUnitTasks = $unitTasks->whereNotIn('id', $usedUnitTaskIds)->values();
+
+                    foreach ($remainingUnitTasks as $k => $remUnitTask) {
+                        if (isset($remainingMasterTasks[$k])) {
+                            $remUnitTask->update(['bobot' => $remainingMasterTasks[$k]->bobot]);
+                            $usedUnitTaskIds[] = $remUnitTask->id;
+                        }
+                    }
+                }
+            }
+            $count++;
+        }
+
+        return $count;
     }
     /**
      * Remove the specified resource from storage.
