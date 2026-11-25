@@ -1130,12 +1130,12 @@ function createOrderUnitComponent() {
 
         // Helper untuk menghitung sisa RAP terkonversi sesuai satuan terpilih
         getConvertedRemainingRap(item) {
-            if (!item.is_rap || !item.volume_rap) return 0;
+            if (!item.is_rap) return 0;
             let st = (item.satuans || []).find((s) => s.id == item.satuan_id);
             let konversi = st ? (parseFloat(st.konversi_ke_base) || 1) : 1;
             
             let totalOrderedBase = parseFloat(item.total_ordered_base || 0);
-            let rapTotalBase = parseFloat(item.volume_rap || 0) * (parseFloat(item.faktor_konversi_rap) || 1);
+            let rapTotalBase = (parseFloat(item.volume_rap) || 0) * (parseFloat(item.faktor_konversi_rap) || 1);
 
             let sisaBase = Math.max(0, rapTotalBase - totalOrderedBase);
             let sisaTerkonversi = sisaBase / konversi;
@@ -1144,13 +1144,13 @@ function createOrderUnitComponent() {
 
         // Helper untuk mengecek apakah akumulasi barang tersedia & input melebihi RAP
         isExceedingRap(item) {
-            if (!item.is_rap || !item.volume_rap) return false;
+            if (!item.is_rap) return false;
             let st = (item.satuans || []).find((s) => s.id == item.satuan_id);
             let konversi = st ? (parseFloat(st.konversi_ke_base) || 1) : 1;
             let inputBase = (parseFloat(item.qty) || 0) * konversi;
 
             let totalOrderedBase = parseFloat(item.total_ordered_base || 0);
-            let rapTotalBase = parseFloat(item.volume_rap || 0) * (parseFloat(item.faktor_konversi_rap) || 1);
+            let rapTotalBase = (parseFloat(item.volume_rap) || 0) * (parseFloat(item.faktor_konversi_rap) || 1);
 
             return (totalOrderedBase + inputBase) > (rapTotalBase + 0.0001);
         },
