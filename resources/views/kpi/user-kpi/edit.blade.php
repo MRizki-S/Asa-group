@@ -77,6 +77,17 @@
             </div>
         @endif
 
+        {{-- Tombol Buka Panduan Rumus --}}
+        <div class="mb-4 flex justify-end">
+            <button type="button" @click="showModalPanduan = true"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/50 rounded-xl border border-blue-200 dark:border-blue-900/50 transition shadow-sm">
+                <svg class="w-4 h-4 text-blue-600 dark:text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                Panduan & Rumus Perhitungan KPI
+            </button>
+        </div>
+
         {{-- Row Header (Karyawan, Periode, Total Nilai, Status) --}}
         <div class="mb-6 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
             <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
@@ -133,11 +144,10 @@
             <div class="space-y-6">
                 @foreach ($kpiUser->details as $komponen)
                     @php
-                        $tipeCek = ['KEPATUHAN', 'AKKUMULASI_NILAI'];
-                        $isUnder90 = $komponen->kepatuhan_percent < 90 &&
-                            in_array($komponen->komponen->tipe_perhitungan, $tipeCek) &&
-                            !$komponen->nilai_tetap;
-                        $isReviewKhusus = (bool) $komponen->is_review_khusus && !$komponen->nilai_tetap;
+                        $tipePerhitungan = $komponen->komponen->tipe_perhitungan;
+                        $isKepatuhan = $tipePerhitungan === 'KEPATUHAN';
+                        $isUnder90 = $isKepatuhan && $komponen->kepatuhan_percent < 90 && !$komponen->nilai_tetap;
+                        $isReviewKhusus = $isKepatuhan && (bool) $komponen->is_review_khusus && !$komponen->nilai_tetap;
                     @endphp
 
                     <div class="rounded-2xl border {{ $isReviewKhusus ? 'border-amber-400 shadow-sm' : ($isUnder90 ? 'border-red-300 shadow-sm' : 'border-gray-200') }} bg-white dark:border-gray-800 dark:bg-white/[0.03] overflow-hidden shadow-sm">
@@ -145,7 +155,7 @@
                             <div>
                                 <div class="flex flex-wrap items-center gap-2">
                                     <h3 class="font-bold text-gray-800 dark:text-white">{{ $komponen->nama_komponen }}</h3>
-                                    @if ($komponen->nilai_tetap)
+                                    @if ($komponen->nilai_tetap && $isKepatuhan)
                                         <span class="flex items-center gap-1 px-2 py-0.5 rounded-full bg-green-100 dark:bg-green-900/30 text-[10px] font-bold text-green-700 dark:text-green-400 border border-green-200 dark:border-green-800">
                                             <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor">
                                                 <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
@@ -169,14 +179,14 @@
 
                             <div class="flex items-center gap-4 sm:gap-6">
                                 <div class="text-right">
-                                    <span class="text-[10px] text-gray-400 uppercase font-bold block">Kepatuhan</span>
+                                    <span class="text-[10px] text-gray-400 uppercase font-bold block">{{ $tipePerhitungan === 'PROPORSIONAL' ? 'Capaian' : 'Kepatuhan' }}</span>
                                     <span class="text-base font-black text-blue-600"
                                         x-text="(results[{{ $komponen->id }}]?.persen ?? {{ number_format($komponen->kepatuhan_percent, 1) }}) + '%'">
                                     </span>
                                 </div>
 
-                                {{-- Override Skor: Hanya tampil untuk Manajer saat status Menunggu Review --}}
-                                @if ($isManager && $kpiUser->isMenungguReview() && !$isReadOnly)
+                                {{-- Override Skor: Hanya tampil untuk Manajer saat status Menunggu Review DAN tipe KEPATUHAN --}}
+                                @if ($isManager && $kpiUser->isMenungguReview() && !$isReadOnly && $isKepatuhan)
                                     <div class="text-right border-l pl-4 sm:pl-6 border-gray-200 dark:border-gray-700">
                                         <span class="text-[10px] text-gray-400 uppercase font-bold block">Override Skor</span>
                                         <select name="skor_custom[{{ $komponen->id }}]"
@@ -206,8 +216,8 @@
                             </div>
                         </div>
 
-                        {{-- Bagian Review Khusus (Checkbox untuk Admin saat bukan mode read-only) --}}
-                        @if (!$isReadOnly && !$isManager && !$komponen->nilai_tetap)
+                        {{-- Bagian Review Khusus (Checkbox untuk Admin saat bukan mode read-only dan tipe KEPATUHAN) --}}
+                        @if ($isKepatuhan && !$isReadOnly && !$isManager && !$komponen->nilai_tetap)
                             <div class="px-4 sm:px-6 py-3 bg-amber-50/40 dark:bg-amber-950/20 border-b border-amber-100 dark:border-amber-900/30">
                                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                     <label class="inline-flex items-center gap-2 cursor-pointer select-none">
@@ -227,15 +237,25 @@
                                         Alasan Pengajuan Review Khusus:
                                     </label>
                                     <textarea name="alasan_review_khusus[{{ $komponen->id }}]"
+                                        x-data="{
+                                            autoResize(el) {
+                                                el.style.height = 'auto';
+                                                el.style.height = Math.max(45, el.scrollHeight) + 'px';
+                                            }
+                                        }"
+                                        x-init="$nextTick(() => autoResize($el))"
+                                        @input="autoResize($event.target)"
+                                        @focus="autoResize($event.target)"
                                         rows="2"
-                                        class="w-full rounded-xl border-amber-200 dark:border-amber-800/80 bg-white dark:bg-gray-900 text-gray-700 dark:text-white text-xs focus:border-amber-500 focus:ring-amber-500 transition-all placeholder:text-gray-400"
+                                        style="overflow-y: hidden; resize: none;"
+                                        class="w-full rounded-xl border-amber-200 dark:border-amber-800/80 bg-white dark:bg-gray-900 text-gray-700 dark:text-white text-xs focus:border-amber-500 focus:ring-amber-500 transition-all p-2.5 leading-relaxed placeholder:text-gray-400"
                                         placeholder="Tuliskan pertimbangan atau alasan mengapa komponen ini memerlukan review khusus manajer...">{{ $komponen->alasan_review_khusus }}</textarea>
                                 </div>
                             </div>
-                        @elseif ($komponen->is_review_khusus && $komponen->alasan_review_khusus)
+                        @elseif ($isKepatuhan && $komponen->is_review_khusus && $komponen->alasan_review_khusus)
                             <div class="px-4 sm:px-6 py-3 bg-amber-50/60 dark:bg-amber-950/30 border-b border-amber-100 dark:border-amber-900/30 text-xs text-amber-900 dark:text-amber-200">
                                 <span class="font-bold text-[10px] uppercase text-amber-700 dark:text-amber-400 block mb-0.5">Alasan Pengajuan Review Khusus (Admin):</span>
-                                <p class="italic leading-relaxed">{{ $komponen->alasan_review_khusus }}</p>
+                                <p class="italic leading-relaxed whitespace-pre-wrap">{{ $komponen->alasan_review_khusus }}</p>
                             </div>
                         @endif
 
@@ -332,21 +352,39 @@
                                         </tr>
 
                                         @if ($mode != 'select')
-                                            <tr x-show="isDifferent({{ $task->id }})" class="bg-red-50/50 dark:bg-red-900/10">
-                                                <td colspan="2"></td>
-                                                <td colspan="3" class="px-6 py-3">
-                                                    <label class="block text-[10px] font-bold text-red-500 uppercase mb-1">
-                                                        Alasan Tidak Tercapai:
-                                                    </label>
-                                                    @if ($isReadOnly)
-                                                        <p class="text-sm text-gray-700 dark:text-white italic">
-                                                            {{ $task->alasan_tidak_tercapai ?? '-' }}
-                                                        </p>
-                                                    @else
-                                                        <textarea name="task[{{ $komponen->id }}][{{ $task->id }}][alasan_tidak_tercapai]"
-                                                            class="w-full rounded-lg border-red-200 dark:border-red-900/30 bg-white dark:bg-gray-900 text-sm text-gray-700 dark:text-white focus:ring-red-500"
-                                                            rows="1" placeholder="Tulis alasan disini...">{{ $task->alasan_tidak_tercapai }}</textarea>
-                                                    @endif
+                                            <tr x-show="isDifferent({{ $task->id }})" class="bg-red-50/40 dark:bg-red-900/10 border-t border-dashed border-red-200 dark:border-red-900/30">
+                                                <td class="px-4 py-3 text-center align-top">
+                                                    <span class="inline-block text-red-400 font-bold text-sm leading-none mt-1">&rdsh;</span>
+                                                </td>
+                                                <td colspan="4" class="px-6 py-3">
+                                                    <div class="w-full">
+                                                        <label class="block text-[10px] font-bold text-red-500 uppercase mb-1.5 flex items-center gap-1.5">
+                                                            <svg class="w-3.5 h-3.5 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                                                            </svg>
+                                                            Alasan Target Tidak Tercapai:
+                                                        </label>
+                                                        @if ($isReadOnly)
+                                                            <div class="w-full rounded-xl border border-red-200/60 dark:border-red-900/30 bg-white/80 dark:bg-gray-900/80 p-3 text-sm text-gray-700 dark:text-gray-200 italic whitespace-pre-wrap leading-relaxed shadow-sm">
+                                                                {{ $task->alasan_tidak_tercapai ?? '-' }}
+                                                            </div>
+                                                        @else
+                                                            <textarea name="task[{{ $komponen->id }}][{{ $task->id }}][alasan_tidak_tercapai]"
+                                                                x-data="{
+                                                                    autoResize(el) {
+                                                                        el.style.height = 'auto';
+                                                                        el.style.height = Math.max(38, el.scrollHeight) + 'px';
+                                                                    }
+                                                                }"
+                                                                x-init="$nextTick(() => autoResize($el)); $watch('values[{{ $task->id }}].tercapai', () => $nextTick(() => autoResize($el)))"
+                                                                @input="autoResize($event.target)"
+                                                                @focus="autoResize($event.target)"
+                                                                rows="1"
+                                                                style="overflow-y: hidden; resize: none;"
+                                                                class="w-full rounded-xl border border-red-200 dark:border-red-900/40 bg-white dark:bg-gray-900 text-sm text-gray-700 dark:text-white focus:border-red-500 focus:ring-1 focus:ring-red-500 p-2.5 transition-all leading-relaxed placeholder:text-gray-400 shadow-sm"
+                                                                placeholder="Tuliskan alasan atau kendala mengapa target tidak tercapai...">{{ $task->alasan_tidak_tercapai }}</textarea>
+                                                        @endif
+                                                    </div>
                                                 </td>
                                             </tr>
                                         @endif
@@ -361,12 +399,23 @@
                                 Catatan / Evaluasi Tambahan
                             </label>
                             @if ($isReadOnly)
-                                <p class="text-sm text-gray-700 dark:text-white italic">
+                                <div class="w-full rounded-xl border border-gray-200/60 dark:border-gray-700/60 bg-white/80 dark:bg-gray-900/80 p-3 text-sm text-gray-700 dark:text-gray-200 italic whitespace-pre-wrap leading-relaxed shadow-sm">
                                     {{ $komponen->catatan_tambahan ?? '-' }}
-                                </p>
+                                </div>
                             @else
-                                <textarea name="catatan[{{ $komponen->id }}]" rows="2"
-                                    class="w-full rounded-xl border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-700 dark:text-white text-sm focus:border-blue-500 focus:ring-blue-500 transition-all"
+                                <textarea name="catatan[{{ $komponen->id }}]"
+                                    x-data="{
+                                        autoResize(el) {
+                                            el.style.height = 'auto';
+                                            el.style.height = Math.max(50, el.scrollHeight) + 'px';
+                                        }
+                                    }"
+                                    x-init="$nextTick(() => autoResize($el))"
+                                    @input="autoResize($event.target)"
+                                    @focus="autoResize($event.target)"
+                                    rows="2"
+                                    style="overflow-y: hidden; resize: none;"
+                                    class="w-full rounded-xl border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-700 dark:text-white text-sm focus:border-blue-500 focus:ring-blue-500 transition-all p-3 leading-relaxed placeholder:text-gray-400"
                                     placeholder="Tulis alasan atau evaluasi di sini...">{{ $komponen->catatan_tambahan }}</textarea>
                             @endif
                         </div>
@@ -490,6 +539,9 @@
                 </div>
             </div>
         </div>
+
+        {{-- Modal Panduan & Cara Kerja Rumus KPI --}}
+        @include('kpi.partials.modal-panduan-rumus')
     </div>
 
     <script>
@@ -498,6 +550,8 @@
                 submitting: false,
                 actionType: 'save_draft',
                 showModalRevisi: false,
+                showModalPanduan: false,
+                activeTabPanduan: 'proporsional',
                 modalCatatan: '',
                 catatanRevisiText: '',
 
@@ -515,7 +569,7 @@
 
                 skorCustom: {
                     @foreach ($kpiUser->details as $komponen)
-                        {{ $komponen->id }}: "{{ ($isManager && $kpiUser->isMenungguReview() && $komponen->nilai_tetap) ? (int) $komponen->skor : 'auto' }}",
+                        {{ $komponen->id }}: "{{ ($isManager && $kpiUser->isMenungguReview() && $komponen->nilai_tetap && $komponen->komponen->tipe_perhitungan === 'KEPATUHAN') ? (int) $komponen->skor : 'auto' }}",
                     @endforeach
                 },
 
@@ -545,7 +599,7 @@
 
                     for (const k of this.komponenData) {
                         const customVal = this.skorCustom[k.id];
-                        const isOverridden = customVal !== 'auto' && customVal !== '' && customVal !== undefined;
+                        const isOverridden = customVal !== 'auto' && customVal !== '' && customVal !== undefined && k.tipe === 'KEPATUHAN';
 
                         let totalTarget = 0,
                             totalTercapai = 0,
@@ -570,9 +624,6 @@
                         if (isOverridden) {
                             skor = parseFloat(customVal) || 0;
                             persen = skor;
-                            if (k.tipe === 'PROPORSIONAL' || k.tipe === 'SELISIH_STOK') {
-                                persen = totalTarget > 0 ? (totalTercapai / totalTarget) * 100 : 0;
-                            }
                         } else if (k.tipe === 'KONDISI_LANGSUNG') {
                             skor = totalNilaiSelect;
                             persen = skor;
@@ -585,7 +636,8 @@
                             skor = this.lookupSkor(k.tipe, persen);
                         } else if (k.tipe === 'PROPORSIONAL') {
                             persen = totalTarget > 0 ? (totalTercapai / totalTarget) * 100 : 0;
-                            skor = Math.min(100, persen);
+                            persen = Math.min(100, persen);
+                            skor = persen;
                         } else {
                             persen = totalTarget > 0 ? (totalTercapai / totalTarget) * 100 : 0;
                             skor = this.lookupSkor(k.tipe, persen);

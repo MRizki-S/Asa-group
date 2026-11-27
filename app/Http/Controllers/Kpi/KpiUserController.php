@@ -419,17 +419,14 @@ class KpiUserController extends Controller
                     $totalNilaiDariSelect += ($currentMode === 'select' ? $nilaiSelect : 0);
                 }
 
-                // Cek override skor dari Manager (Hanya berlaku saat status menunggu_review dan di-review oleh Manager)
+                // Cek override skor dari Manager (Hanya berlaku untuk tipe KEPATUHAN saat status menunggu_review dan di-review oleh Manager)
                 $customSkor = $request->input("skor_custom.{$komponenId}");
-                $hasCustomSkor = $isManager && $kpiUser->isMenungguReview() && ($customSkor !== null && $customSkor !== '' && $customSkor !== 'auto');
+                $hasCustomSkor = ($tipePerhitungan === 'KEPATUHAN') && $isManager && $kpiUser->isMenungguReview() && ($customSkor !== null && $customSkor !== '' && $customSkor !== 'auto');
 
                 if ($hasCustomSkor) {
                     $skor = (float) $customSkor;
                     $nilaiTetap = true;
                     $persenKepatuhan = $skor;
-                    if ($tipePerhitungan === 'PROPORSIONAL' || $tipePerhitungan === 'SELISIH_STOK') {
-                        $persenKepatuhan = $totalTargetKomponen > 0 ? ($totalTercapaiKomponen / $totalTargetKomponen) * 100 : 0;
-                    }
                 } else {
                     // Saat Admin menginput/mengedit draft, nilai dihitung otomatis murni dari task
                     $nilaiTetap = false;
@@ -447,15 +444,16 @@ class KpiUserController extends Controller
                         $persenKepatuhan = $totalTargetKomponen > 0 ? ($selisihMurni / $totalTargetKomponen) * 100 : 0;
                         $skor = $this->lookupSkor($indicators, $tipePerhitungan, $persenKepatuhan);
                     } elseif ($tipePerhitungan === 'PROPORSIONAL') {
-                        $persenKepatuhan = $totalTargetKomponen > 0 ? ($totalTercapaiKomponen / $totalTargetKomponen) * 100 : 0;
-                        $skor = min(100, $persenKepatuhan);
+                        $rawPersen = $totalTargetKomponen > 0 ? ($totalTercapaiKomponen / $totalTargetKomponen) * 100 : 0;
+                        $persenKepatuhan = min(100, $rawPersen);
+                        $skor = $persenKepatuhan;
                     } else {
                         $persenKepatuhan = $totalTargetKomponen > 0 ? ($totalTercapaiKomponen / $totalTargetKomponen) * 100 : 0;
                         $skor = $this->lookupSkor($indicators, $tipePerhitungan, $persenKepatuhan);
                     }
                 }
 
-                $isKhusus = isset($request->is_review_khusus[$komponenId]) && $request->is_review_khusus[$komponenId] == '1';
+                $isKhusus = ($tipePerhitungan === 'KEPATUHAN') && isset($request->is_review_khusus[$komponenId]) && $request->is_review_khusus[$komponenId] == '1';
                 $alasanKhusus = $isKhusus ? ($request->alasan_review_khusus[$komponenId] ?? null) : null;
 
                 $userKomponen->update([
