@@ -255,7 +255,7 @@
                         @elseif ($isKepatuhan && $komponen->is_review_khusus && $komponen->alasan_review_khusus)
                             <div class="px-4 sm:px-6 py-3 bg-amber-50/60 dark:bg-amber-950/30 border-b border-amber-100 dark:border-amber-900/30 text-xs text-amber-900 dark:text-amber-200">
                                 <span class="font-bold text-[10px] uppercase text-amber-700 dark:text-amber-400 block mb-0.5">Alasan Pengajuan Review Khusus (Admin):</span>
-                                <p class="italic leading-relaxed whitespace-pre-wrap">{{ $komponen->alasan_review_khusus }}</p>
+                                <p class="italic leading-relaxed whitespace-pre-wrap">{{ trim($komponen->alasan_review_khusus) }}</p>
                             </div>
                         @endif
 
@@ -365,9 +365,7 @@
                                                             Alasan Target Tidak Tercapai:
                                                         </label>
                                                         @if ($isReadOnly)
-                                                            <div class="w-full rounded-xl border border-red-200/60 dark:border-red-900/30 bg-white/80 dark:bg-gray-900/80 p-3 text-sm text-gray-700 dark:text-gray-200 italic whitespace-pre-wrap leading-relaxed shadow-sm">
-                                                                {{ $task->alasan_tidak_tercapai ?? '-' }}
-                                                            </div>
+                                                            <div class="w-full rounded-xl border border-red-200/60 dark:border-red-900/30 bg-white/80 dark:bg-gray-900/80 p-3 text-sm text-gray-700 dark:text-gray-200 italic whitespace-pre-wrap leading-relaxed shadow-sm">{{ trim($task->alasan_tidak_tercapai ?? '') ?: '-' }}</div>
                                                         @else
                                                             <textarea name="task[{{ $komponen->id }}][{{ $task->id }}][alasan_tidak_tercapai]"
                                                                 x-data="{
@@ -399,9 +397,7 @@
                                 Catatan / Evaluasi Tambahan
                             </label>
                             @if ($isReadOnly)
-                                <div class="w-full rounded-xl border border-gray-200/60 dark:border-gray-700/60 bg-white/80 dark:bg-gray-900/80 p-3 text-sm text-gray-700 dark:text-gray-200 italic whitespace-pre-wrap leading-relaxed shadow-sm">
-                                    {{ $komponen->catatan_tambahan ?? '-' }}
-                                </div>
+                                <div class="w-full rounded-xl border border-gray-200/60 dark:border-gray-700/60 bg-white/80 dark:bg-gray-900/80 p-3 text-sm text-gray-700 dark:text-gray-200 italic whitespace-pre-wrap leading-relaxed shadow-sm">{{ trim($komponen->catatan_tambahan ?? '') ?: '-' }}</div>
                             @else
                                 <textarea name="catatan[{{ $komponen->id }}]"
                                     x-data="{
