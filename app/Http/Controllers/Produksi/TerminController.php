@@ -107,6 +107,9 @@ class TerminController extends Controller
             'pembangunanUnitQc.pembangunanUnitUpah',
             'pembangunanUnitQc.pembangunanUnitRapBahan.barang.baseUnit',
             'pembangunanUnitQc.pembangunanUnitBahan.barang',
+            'pembangunanUnitQc.vendorOrders' => function ($query) {
+                $query->where('status', 'selesai')->with('details')->orderBy('tanggal', 'asc');
+            },
             'terminUpahHarian.alokasi.detail.pengajuan',
             'terminUpahHarian.tukang',
         ])->findOrFail($id);
@@ -176,6 +179,7 @@ class TerminController extends Controller
         $row = 5;
         $grandTotalUpah = 0;
         $grandTotalBahan = 0;
+        $grandTotalVendor = 0;
 
         // Pisahkan QC Reguler dan QC Servis
         $regularQcs = $unit->pembangunanUnitQc->where('is_servis', false)->values();
@@ -208,6 +212,7 @@ class TerminController extends Controller
 
             $totalQcBahan = 0;
             $totalQcUpah = 0;
+            $totalQcVendor = 0;
 
             // ==========================================
             // 1. BAHAN RAP
@@ -387,11 +392,61 @@ class TerminController extends Controller
             }
 
             // ==========================================
+            // 4. PEKERJAAN VENDOR
+            // ==========================================
+            $sheet->mergeCells("A{$row}:E{$row}");
+            $sheet->setCellValue("A{$row}", '   4. PEKERJAAN VENDOR');
+            $sheet->getStyle("A{$row}:E{$row}")->applyFromArray($styleCategoryHeader);
+            $row++;
+
+            $sheet->setCellValue("A{$row}", 'NO');
+            $sheet->setCellValue("B{$row}", 'PEKERJAAN VENDOR');
+            $sheet->setCellValue("C{$row}", 'NAMA VENDOR');
+            $sheet->setCellValue("D{$row}", 'TANGGAL');
+            $sheet->setCellValue("E{$row}", 'NOMINAL REAL');
+            $sheet->getStyle("A{$row}:E{$row}")->applyFromArray($styleTableHeader);
+            $row++;
+
+            $approvedVendorOrders = $qc->vendorOrders->where('status', 'selesai');
+            $noVendor = 1;
+            foreach ($approvedVendorOrders as $vOrder) {
+                $tglVendor = $vOrder->tanggal ? $vOrder->tanggal->format('d M Y') : '-';
+                foreach ($vOrder->details as $vDetail) {
+                    $nomVendor = (float) $vDetail->nominal;
+                    $totalQcVendor += $nomVendor;
+
+                    $sheet->setCellValue("A{$row}", $noVendor++);
+                    $sheet->setCellValue("B{$row}", $vDetail->pekerjaan);
+                    $sheet->setCellValue("C{$row}", $vDetail->nama_vendor ?: '-');
+                    $sheet->setCellValue("D{$row}", $tglVendor);
+                    $sheet->setCellValue("E{$row}", $nomVendor);
+
+                    $sheet->getStyle("A{$row}:E{$row}")->applyFromArray($styleBorderThin);
+                    $sheet->getStyle("A{$row}:E{$row}")->getFill()->applyFromArray($bodyFill);
+                    $sheet->getStyle("A{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                    $sheet->getStyle("D{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                    $sheet->getStyle("E{$row}")->getNumberFormat()->setFormatCode($currencyFormat);
+                    $sheet->getStyle("E{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+                    $row++;
+                }
+            }
+
+            if ($noVendor === 1) {
+                $sheet->mergeCells("A{$row}:E{$row}");
+                $sheet->setCellValue("A{$row}", 'Tidak ada data pekerjaan vendor.');
+                $sheet->getStyle("A{$row}:E{$row}")->applyFromArray($styleBorderThin)->getFont()->setItalic(true);
+                $sheet->getStyle("A{$row}:E{$row}")->getFill()->applyFromArray($bodyFill);
+                $sheet->getStyle("A{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                $row++;
+            }
+
+            // ==========================================
             // SUBTOTAL PER QC
             // ==========================================
-            $totalQcOverall = $totalQcBahan + $totalQcUpah;
+            $totalQcOverall = $totalQcBahan + $totalQcUpah + $totalQcVendor;
             $grandTotalBahan += $totalQcBahan;
             $grandTotalUpah += $totalQcUpah;
+            $grandTotalVendor += $totalQcVendor;
 
             $sheet->mergeCells("A{$row}:D{$row}");
             $sheet->setCellValue("A{$row}", 'SUBTOTAL REALISASI QC ' . ($indexQc + 1));
@@ -497,6 +552,14 @@ class TerminController extends Controller
         $sheet->getStyle("E{$row}")->getNumberFormat()->setFormatCode($currencyFormat);
         $row++;
 
+        $sheet->mergeCells("A{$row}:D{$row}");
+        $sheet->setCellValue("A{$row}", 'GRAND TOTAL REALISASI VENDOR');
+        $sheet->setCellValue("E{$row}", $grandTotalVendor);
+        $sheet->getStyle("A{$row}:E{$row}")->applyFromArray($styleSubtotal);
+        $sheet->getStyle("A{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+        $sheet->getStyle("E{$row}")->getNumberFormat()->setFormatCode($currencyFormat);
+        $row++;
+
         $grandTotalFinalStyle = [
             'font' => ['bold' => true, 'size' => 11, 'color' => ['argb' => 'FFFFFFFF']],
             'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['argb' => 'FF15803D']], // Dark Emerald Green
@@ -504,8 +567,8 @@ class TerminController extends Controller
         ];
 
         $sheet->mergeCells("A{$row}:D{$row}");
-        $sheet->setCellValue("A{$row}", 'TOTAL BIAYA KESELURUHAN (BAHAN + UPAH)');
-        $sheet->setCellValue("E{$row}", $grandTotalBahan + $grandTotalUpah);
+        $sheet->setCellValue("A{$row}", 'TOTAL BIAYA KESELURUHAN (BAHAN + UPAH + VENDOR)');
+        $sheet->setCellValue("E{$row}", $grandTotalBahan + $grandTotalUpah + $grandTotalVendor);
         $sheet->getStyle("A{$row}:E{$row}")->applyFromArray($grandTotalFinalStyle);
         $sheet->getStyle("A{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
         $sheet->getStyle("E{$row}")->getNumberFormat()->setFormatCode($currencyFormat);
@@ -603,8 +666,16 @@ class TerminController extends Controller
         $row++;
 
         $sheet->mergeCells("A{$row}:D{$row}");
-        $sheet->setCellValue("A{$row}", 'TOTAL BIAYA KESELURUHAN (BAHAN + UPAH) + Servis Unit');
-        $sheet->setCellValue("E{$row}", $grandTotalBahanWithServis + $grandTotalUpah);
+        $sheet->setCellValue("A{$row}", 'GRAND TOTAL REALISASI VENDOR');
+        $sheet->setCellValue("E{$row}", $grandTotalVendor);
+        $sheet->getStyle("A{$row}:E{$row}")->applyFromArray($styleSubtotal);
+        $sheet->getStyle("A{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+        $sheet->getStyle("E{$row}")->getNumberFormat()->setFormatCode($currencyFormat);
+        $row++;
+
+        $sheet->mergeCells("A{$row}:D{$row}");
+        $sheet->setCellValue("A{$row}", 'TOTAL BIAYA KESELURUHAN (BAHAN + UPAH + VENDOR) + Servis Unit');
+        $sheet->setCellValue("E{$row}", $grandTotalBahanWithServis + $grandTotalUpah + $grandTotalVendor);
         $sheet->getStyle("A{$row}:E{$row}")->applyFromArray($grandTotalFinalStyle);
         $sheet->getStyle("A{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
         $sheet->getStyle("E{$row}")->getNumberFormat()->setFormatCode($currencyFormat);

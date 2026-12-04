@@ -9,6 +9,7 @@ use App\Models\PembangunanProyekBarangOrder;
 use App\Models\PembangunanProyekBarangReturn;
 use App\Models\PembangunanUnitBarangOrder;
 use App\Models\PembangunanUnitBarangReturn;
+use App\Models\PembangunanUnitVendorOrder;
 use App\Models\Perumahaan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
@@ -57,6 +58,8 @@ class AppServiceProvider extends ServiceProvider
             $pendingReturnProyek = 0;
             $pendingReturnLain = 0;
 
+            $pendingPekerjaanVendor = 0;
+
             if (Auth::check()) {
                 $user = Auth::user();
                 $isSuperadmin = $user->hasRole('Superadmin');
@@ -82,11 +85,13 @@ class AppServiceProvider extends ServiceProvider
                 };
 
                 // Order pending counts (difilter strictly berdasarkan jenis_order yang berhak di-ACC)
-                $allowedUnit = $getAllowedOrderJenis('pemb-unit');
-                if (!empty($allowedUnit) && ($isSuperadmin || $user->can('gudang.permintaan-barang.pemb-unit.read'))) {
-                    $pendingOrderUnit = PembangunanUnitBarangOrder::whereIn('status_order', ['diproses', 'menunggu_spv'])
-                        ->whereIn('jenis_order', $allowedUnit)
-                        ->count();
+                if ($isSuperadmin || $user->can('gudang.permintaan-barang.pemb-unit.read')) {
+                    $allowedUnit = $getAllowedOrderJenis('pemb-unit');
+                    if (!empty($allowedUnit)) {
+                        $pendingOrderUnit = PembangunanUnitBarangOrder::whereIn('status_order', ['diproses', 'menunggu_spv'])
+                            ->whereIn('jenis_order', $allowedUnit)
+                            ->count();
+                    }
                 }
 
                 if ($isSuperadmin || $user->can('gudang.permintaan-barang.pemb-kawasan.read')) {
@@ -116,21 +121,26 @@ class AppServiceProvider extends ServiceProvider
                     }
                 }
 
-                // Return pending counts (hanya bagi yang memiliki hak ACC retur)
-                if ($isSuperadmin || $user->can('gudang.return-barang.return-unit.aksi')) {
+                // Return pending counts (hanya bagi yang memiliki hak ACC retur dan hak melihat menunya)
+                if ($isSuperadmin || ($user->can('gudang.return-barang.return-unit.read') && $user->can('gudang.return-barang.return-unit.aksi'))) {
                     $pendingReturnUnit = PembangunanUnitBarangReturn::where('status', 'diproses')->count();
                 }
 
-                if ($isSuperadmin || $user->can('gudang.return-barang.return-kawasan.aksi')) {
+                if ($isSuperadmin || ($user->can('gudang.return-barang.return-kawasan.read') && $user->can('gudang.return-barang.return-kawasan.aksi'))) {
                     $pendingReturnKawasan = PembangunanKawasanBarangReturn::where('status', 'diproses')->count();
                 }
 
-                if ($isSuperadmin || $user->can('gudang.return-barang.return-mangoon.aksi')) {
+                if ($isSuperadmin || ($user->can('gudang.return-barang.return-mangoon.read') && $user->can('gudang.return-barang.return-mangoon.aksi'))) {
                     $pendingReturnProyek = PembangunanProyekBarangReturn::where('status', 'diproses')->count();
                 }
 
-                if ($isSuperadmin || $user->can('gudang.return-barang.return-lain.aksi')) {
+                if ($isSuperadmin || ($user->can('gudang.return-barang.return-lain.read') && $user->can('gudang.return-barang.return-lain.aksi'))) {
                     $pendingReturnLain = PembangunanLainBarangReturn::where('status', 'diproses')->count();
+                }
+
+                // Pekerjaan Vendor pending counts (untuk SPV Logistik & Pengadaan / Superadmin yang berhak ACC)
+                if ($isSuperadmin || ($user->can('gudang.pekerjaan-vendor.read') && $user->can('gudang.pekerjaan-vendor.aksi'))) {
+                    $pendingPekerjaanVendor = PembangunanUnitVendorOrder::where('status', 'diproses')->count();
                 }
             }
 
@@ -152,6 +162,7 @@ class AppServiceProvider extends ServiceProvider
                 'totalPendingReturn' => $totalPendingReturn,
 
                 'totalPendingMaterial' => $totalPendingMaterial,
+                'pendingPekerjaanVendor' => $pendingPekerjaanVendor,
             ]);
         });
     }

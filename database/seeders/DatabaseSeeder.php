@@ -22,6 +22,7 @@ use Database\Seeders\Permissions\TargetMarketingPermissionSeeder;
 use Database\Seeders\Permissions\ProduksiPermissionSeeder;
 use Database\Seeders\Permissions\MenuGudangSeeder;
 use Database\Seeders\Permissions\PembangunanLainPermissionSeeder;
+use Database\Seeders\Permissions\PembangunanUnitVendorPermissionSeeder;
 use Database\Seeders\Permissions\HrManagementPermissionSeeder;
 use Database\Seeders\Roles\ManagerDukunganLayananRoleSeeder;
 use Database\Seeders\Roles\MarketingRoleSeeder;
@@ -67,6 +68,7 @@ class DatabaseSeeder extends Seeder
 
             // Gudang Sistem
             MenuGudangSeeder::class,
+            PembangunanUnitVendorPermissionSeeder::class,
 
             // Pembangunan Lain-lain Sistem
             PembangunanLainPermissionSeeder::class,

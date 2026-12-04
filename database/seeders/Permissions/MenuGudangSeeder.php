@@ -160,6 +160,14 @@ class MenuGudangSeeder extends Seeder
             'gudang.upah-harian-tukang.upah-mangoon.edit',
             'gudang.upah-harian-tukang.upah-mangoon.simpan-ajukan',
             'gudang.upah-harian-tukang.upah-mangoon.batalkan-pengajuan',
+
+            // Pekerjaan Vendor (Pembangunan Unit)
+            'gudang.pekerjaan-vendor.read',
+            'gudang.pekerjaan-vendor.create',
+            'gudang.pekerjaan-vendor.edit',
+            'gudang.pekerjaan-vendor.delete',
+            'gudang.pekerjaan-vendor.aksi',
+            'gudang.pekerjaan-vendor.history',
         ];
 
         foreach ($permissions as $permission) {

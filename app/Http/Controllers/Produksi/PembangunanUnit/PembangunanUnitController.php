@@ -162,7 +162,7 @@ class PembangunanUnitController extends Controller
      */
     public function show(string $id)
     {
-        $data = PembangunanUnit::with(['unit', 'tahap', 'perumahaan', 'pengawas', 'spv', 'pembangunanUnitQc.pembangunanUnitQcTask', 'pembangunanUnitQc.pembangunanUnitRapBahan', 'pembangunanUnitQc.pembangunanUnitRapUpah', 'pembangunanUnitQc.pembangunanUnitRapBahan.barang', 'pembangunanUnitQc.orders'])->findOrFail($id);
+        $data = PembangunanUnit::with(['unit', 'tahap', 'perumahaan', 'pengawas', 'spv', 'pembangunanUnitQc.pembangunanUnitQcTask', 'pembangunanUnitQc.pembangunanUnitRapBahan', 'pembangunanUnitQc.pembangunanUnitRapUpah', 'pembangunanUnitQc.pembangunanUnitRapBahan.barang', 'pembangunanUnitQc.orders', 'pembangunanUnitQc.vendorOrders.details', 'pembangunanUnitQc.vendorOrders.createdBy', 'pembangunanUnitQc.vendorOrders.accBy'])->findOrFail($id);
 
         // Filter status visibilitas QC Servis:
         // Role dengan hak akses servis (read-servis / create-servis / Superadmin / Staf Mutu) dapat melihat QC Servis langsung.

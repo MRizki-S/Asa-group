@@ -67,6 +67,11 @@ class PembangunanUnitQc extends Model
         return $this->hasMany(PembangunanUnitBarangReturn::class, 'pembangunan_unit_qc_id');
     }
 
+    public function vendorOrders()
+    {
+        return $this->hasMany(PembangunanUnitVendorOrder::class, 'pembangunan_unit_qc_id')->latest('tanggal');
+    }
+
     public function getPersentaseAttribute()
     {
         $tasks = $this->pembangunanUnitQcTask;

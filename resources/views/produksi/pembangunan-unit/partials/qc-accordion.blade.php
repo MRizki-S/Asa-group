@@ -107,12 +107,19 @@
                             class="flex-1 min-w-[80px] py-3 px-2 text-[10px] font-bold border-b-2 uppercase tracking-wider transition-all whitespace-nowrap">
                             <i class="fa-solid fa-money-bill-wave me-1"></i> Upah
                         </button>
+                        <button @click="tab = 'vendor'; $data.updateUrl({{ $index }}, 'vendor')"
+                            :class="tab === 'vendor' ? 'border-blue-600 text-blue-600 bg-white dark:bg-transparent' :
+                                'border-transparent text-gray-500 dark:text-gray-400'"
+                            class="flex-1 min-w-[80px] py-3 px-2 text-[10px] font-bold border-b-2 uppercase tracking-wider transition-all whitespace-nowrap">
+                            <i class="fa-solid fa-briefcase me-1"></i> Vendor
+                        </button>
                     </div>
 
                     <div class="p-5">
                         @include('produksi.pembangunan-unit.partials.tab-task')
                         @include('produksi.pembangunan-unit.partials.tab-bahan')
                         @include('produksi.pembangunan-unit.partials.tab-upah')
+                        @include('produksi.pembangunan-unit.partials.tab-vendor')
                     </div>
                 </div>
             </div>

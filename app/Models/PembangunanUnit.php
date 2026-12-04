@@ -90,6 +90,11 @@ class PembangunanUnit extends Model
         return $this->hasMany(PembangunanUnitTerminUpahHarian::class, 'pembangunan_unit_id');
     }
 
+    public function vendorOrders()
+    {
+        return $this->hasMany(PembangunanUnitVendorOrder::class, 'pembangunan_unit_id');
+    }
+
     public function getTotalProgresAttribute()
     {
         $qcs = $this->pembangunanUnitQc->where('is_servis', false);

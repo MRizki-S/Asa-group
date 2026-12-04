@@ -1319,7 +1319,8 @@
                 'gudang.return-barang.return-lain.read',
                 'gudang.upah-harian-tukang.master-tukang.read',
                 'gudang.upah-harian-tukang.upah-abm.read',
-                'gudang.upah-harian-tukang.upah-mangoon.read'
+                'gudang.upah-harian-tukang.upah-mangoon.read',
+                'gudang.pekerjaan-vendor.read'
             ])
             <div>
                 <h3 class="mb-2 text-xs uppercase leading-[20px] text-gray-400">
@@ -1985,6 +1986,34 @@
                     </li>
                     @endcanany
                     <!-- Menu Item Material Proyek-->
+
+                    <!-- Menu Item Pekerjaan Vendor -->
+                    @can('gudang.pekerjaan-vendor.read')
+                    <li>
+                        <a href="{{ route('gudang.pekerjaanVendor.index') }}"
+                            @click="selected = (selected === 'PekerjaanVendor' ? '' : 'PekerjaanVendor')"
+                            class="menu-item group"
+                            :class="(selected === 'PekerjaanVendor') || (page === 'PekerjaanVendor') ? 'menu-item-active' : 'menu-item-inactive'">
+                            <svg xmlns="http://www.w3.org/2000/svg"
+                                :class="(selected === 'PekerjaanVendor') || (page === 'PekerjaanVendor') ? 'menu-item-icon-active' : 'menu-item-icon-inactive'"
+                                width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="size-6">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 14.15v4.25c0 1.094-.787 2.036-1.872 2.18-2.087.277-4.216.42-6.378.42s-4.291-.143-6.378-.42c-1.085-.144-1.872-1.086-1.872-2.18v-4.25m16.5 0a2.18 2.18 0 0 0 .75-1.661V8.706c0-1.081-.768-2.015-1.837-2.175a48.114 48.114 0 0 0-3.413-.387m4.5 8.006c-.194.165-.42.295-.673.38A23.978 23.978 0 0 1 12 15.75c-2.648 0-5.195-.429-7.577-1.22a2.016 2.016 0 0 1-.673-.38m0 0A2.18 2.18 0 0 1 3 12.489V8.706c0-1.081.768-2.015 1.837-2.175a48.111 48.111 0 0 1 3.413-.387m7.5 0V5.25A2.25 2.25 0 0 0 13.5 3h-3a2.25 2.25 0 0 0-2.25 2.25v.894m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+                            </svg>
+                            <span class="menu-item-text" :class="sidebarToggle ? 'lg:hidden' : ''">
+                                Pekerjaan Vendor
+                            </span>
+                            @if(($pendingPekerjaanVendor ?? 0) > 0)
+                                <span :class="sidebarToggle ? 'lg:hidden' : ''"
+                                    class="ml-auto inline-flex items-center justify-center min-w-5 h-5 px-1.5 text-[11px] font-bold leading-none text-white bg-red-600 rounded-full shadow-xs">
+                                    {{ $pendingPekerjaanVendor }}
+                                </span>
+                                <span :class="sidebarToggle ? 'lg:block' : 'hidden'"
+                                    class="hidden absolute top-2 right-2 w-2 h-2 bg-red-600 rounded-full"></span>
+                            @endif
+                        </a>
+                    </li>
+                    @endcan
+                    <!-- Menu Item Pekerjaan Vendor -->
 
                     <!-- Menu Group Item Upah Harian Tukang -->
                     @canany(['gudang.upah-harian-tukang.master-tukang.read', 'gudang.upah-harian-tukang.upah-abm.read', 'gudang.upah-harian-tukang.upah-mangoon.read'])

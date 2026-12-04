@@ -23,6 +23,7 @@ use App\Http\Controllers\Gudang\MasterSatuanBarangController;
 use App\Http\Controllers\Gudang\MasterSupplierController;
 use App\Http\Controllers\Gudang\MasterTukangController;
 use App\Http\Controllers\Gudang\NotaBarangMasukController;
+use App\Http\Controllers\Gudang\PembangunanUnitVendorController;
 use App\Http\Controllers\Gudang\PengajuanUpahHarianTukangController;
 use App\Http\Controllers\Gudang\PermintaanBarang\PermintaanBarangController;
 use App\Http\Controllers\Gudang\PermintaanBarang\PermintaanBarangPembangunanUnitController;
@@ -755,6 +756,49 @@ Route::middleware('auth')->prefix('gudang')->group(function () {
     Route::get('/pengajuan-upahharian-tukang-mangoon/{id}/detail', [PengajuanUpahHarianTukangController::class, 'detailMangoon'])->name('gudang.pengajuanUpahHarianTukang.detailMangoon');
     Route::post('/pengajuan-upahharian-tukang/{id}/cancel', [PengajuanUpahHarianTukangController::class, 'cancel'])->name('gudang.pengajuanUpahHarianTukang.cancel');
     Route::post('/pengajuan-upahharian-tukang-mangoon/{id}/cancel', [PengajuanUpahHarianTukangController::class, 'cancelMangoon'])->name('gudang.pengajuanUpahHarianTukang.cancelMangoon');
+
+    // Pekerjaan Vendor (Pembangunan Unit - Tipe Proses)
+    Route::prefix('pekerjaan-vendor')->name('gudang.pekerjaanVendor.')->group(function () {
+        Route::get('/', [PembangunanUnitVendorController::class, 'index'])
+            ->middleware('can:gudang.pekerjaan-vendor.read')
+            ->name('index');
+        Route::get('/riwayat', [PembangunanUnitVendorController::class, 'history'])
+            ->middleware('can:gudang.pekerjaan-vendor.history')
+            ->name('history');
+        Route::get('/create', [PembangunanUnitVendorController::class, 'create'])
+            ->middleware('can:gudang.pekerjaan-vendor.create')
+            ->name('create');
+        Route::get('/qc-list/{pembangunanUnitId}', [PembangunanUnitVendorController::class, 'getQcList'])
+            ->middleware('can:gudang.pekerjaan-vendor.read')
+            ->name('qcList');
+        Route::post('/', [PembangunanUnitVendorController::class, 'store'])
+            ->middleware('can:gudang.pekerjaan-vendor.create')
+            ->name('store');
+        Route::get('/{id}', [PembangunanUnitVendorController::class, 'show'])
+            ->middleware('can:gudang.pekerjaan-vendor.read')
+            ->name('show');
+        Route::get('/{id}/edit', [PembangunanUnitVendorController::class, 'edit'])
+            ->middleware('can:gudang.pekerjaan-vendor.edit')
+            ->name('edit');
+        Route::put('/{id}', [PembangunanUnitVendorController::class, 'update'])
+            ->middleware('can:gudang.pekerjaan-vendor.edit')
+            ->name('update');
+        Route::patch('/{id}/update-tanggal', [PembangunanUnitVendorController::class, 'updateTanggal'])
+            ->middleware('can:gudang.pekerjaan-vendor.edit')
+            ->name('updateTanggal');
+        Route::patch('/{id}/acc', [PembangunanUnitVendorController::class, 'acc'])
+            ->middleware('can:gudang.pekerjaan-vendor.aksi')
+            ->name('acc');
+        Route::patch('/{id}/tolak', [PembangunanUnitVendorController::class, 'tolak'])
+            ->middleware('can:gudang.pekerjaan-vendor.aksi')
+            ->name('tolak');
+        Route::patch('/{id}/resubmit', [PembangunanUnitVendorController::class, 'resubmit'])
+            ->middleware('can:gudang.pekerjaan-vendor.edit')
+            ->name('resubmit');
+        Route::delete('/{id}', [PembangunanUnitVendorController::class, 'destroy'])
+            ->middleware('can:gudang.pekerjaan-vendor.delete')
+            ->name('destroy');
+    });
 });
 
 // keuangan Group
