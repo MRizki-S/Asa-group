@@ -276,13 +276,21 @@
                         @foreach ($promoKpr->items as $item)
                             @php
                                 $n = strtolower(trim($item->nama_promo));
-                                
+
+                                // Item yang mengandung angka 2 berdiri sendiri (mis. "2 Akta jual beli", "2 Balik nama (SHGB)")
+                                // dibiarkan netral (abu-abu / belum dipilih) agar tidak ikut auto-checklist.
+                                $hasStandaloneTwo = (bool) preg_match('/\b2\b/', $n);
+
                                 // 1. Masuk DP (Biru)
-                                $isDp = ($n === 'admin') || str_contains($n, 'listrik') || str_contains($n, 'pbg') || str_contains($n, 'bphtb') || str_contains($n, 'bpthb');
-                                
+                                $isDp = !$hasStandaloneTwo && (
+                                    ($n === 'admin') || str_contains($n, 'listrik') || str_contains($n, 'pbg') || str_contains($n, 'bphtb') || str_contains($n, 'bpthb')
+                                );
+
                                 // 2. Masuk Biaya Admin (Kuning)
-                                $isAdmin = str_contains($n, 'akte') || str_contains($n, 'akta') || str_contains($n, 'ajb') || str_contains($n, 'balik nama') || str_contains($n, 'realisasi') || str_contains($n, 'asuransi') || str_contains($n, 'pdam');
-                                
+                                $isAdmin = !$hasStandaloneTwo && (
+                                    str_contains($n, 'akte') || str_contains($n, 'akta') || str_contains($n, 'ajb') || str_contains($n, 'balik nama') || str_contains($n, 'realisasi') || str_contains($n, 'asuransi') || str_contains($n, 'pdam')
+                                );
+
                                 // 3. Status Awal (Bisa DP, Admin, atau Netral/none)
                                 $statusAwal = 'none';
                                 if ($isDp) {
