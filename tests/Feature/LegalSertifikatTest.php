@@ -353,6 +353,72 @@ class LegalSertifikatTest extends TestCase
         $this->assertContains('EXP-BLOK-01', $exportedNames);
         $this->assertNotContains('EXP-FASUM-01', $exportedNames);
 
+        // 1b. Cek pewarnaan sel Status Sertip & Status Tebus pada export
+        LegalSertifikat::create([
+            'ubs_id' => $this->ubsLhr->id,
+            'jenis_sertifikat' => LegalSertifikat::JENIS_BLOK,
+            'nama_sertifikat' => 'CLR-READY',
+            'status_sertif' => LegalSertifikat::STATUS_READY,
+            'status_pengambilan' => LegalSertifikat::PENGAMBILAN_BELUM_DIAMBIL,
+        ]);
+        LegalSertifikat::create([
+            'ubs_id' => $this->ubsLhr->id,
+            'jenis_sertifikat' => LegalSertifikat::JENIS_BLOK,
+            'nama_sertifikat' => 'CLR-AGUNAN-BELUM',
+            'status_sertif' => LegalSertifikat::STATUS_AGUNAN,
+            'status_tebus' => LegalSertifikat::TEBUS_BELUM_DITEBUS,
+        ]);
+        LegalSertifikat::create([
+            'ubs_id' => $this->ubsLhr->id,
+            'jenis_sertifikat' => LegalSertifikat::JENIS_BLOK,
+            'nama_sertifikat' => 'CLR-AGUNAN-PROSES',
+            'status_sertif' => LegalSertifikat::STATUS_AGUNAN,
+            'status_tebus' => LegalSertifikat::TEBUS_PROSES_TEBUS,
+        ]);
+        LegalSertifikat::create([
+            'ubs_id' => $this->ubsLhr->id,
+            'jenis_sertifikat' => LegalSertifikat::JENIS_BLOK,
+            'nama_sertifikat' => 'CLR-AGUNAN-SUDAH',
+            'status_sertif' => LegalSertifikat::STATUS_AGUNAN,
+            'status_tebus' => LegalSertifikat::TEBUS_SUDAH_DITEBUS,
+        ]);
+
+        $colorExportRes = $this->actingAs($this->legalUser)->get(route('legal.sertifikat.export', [
+            'ubs_id' => $this->ubsLhr->id,
+            'search' => 'CLR-',
+        ]));
+        $colorExportRes->assertOk();
+        $colorSheet = IOFactory::load($colorExportRes->getFile()->getPathname())->getActiveSheet();
+
+        $rowByName = [];
+        for ($r = 7; $r <= $colorSheet->getHighestRow(); $r++) {
+            $rowByName[$colorSheet->getCell("C{$r}")->getValue()] = $r;
+        }
+
+        $rReady = $rowByName['CLR-READY'];
+        $this->assertTrue($colorSheet->getStyle("E{$rReady}")->getFont()->getBold());
+        $this->assertSame('15803D', $colorSheet->getStyle("E{$rReady}")->getFont()->getColor()->getRGB());
+        $this->assertSame('DCFCE7', $colorSheet->getStyle("E{$rReady}")->getFill()->getStartColor()->getRGB());
+        $this->assertFalse($colorSheet->getStyle("I{$rReady}")->getFont()->getBold());
+
+        $rBelum = $rowByName['CLR-AGUNAN-BELUM'];
+        $this->assertTrue($colorSheet->getStyle("E{$rBelum}")->getFont()->getBold());
+        $this->assertSame('B45309', $colorSheet->getStyle("E{$rBelum}")->getFont()->getColor()->getRGB());
+        $this->assertSame('FEF9C3', $colorSheet->getStyle("E{$rBelum}")->getFill()->getStartColor()->getRGB());
+        $this->assertTrue($colorSheet->getStyle("I{$rBelum}")->getFont()->getBold());
+        $this->assertSame('B91C1C', $colorSheet->getStyle("I{$rBelum}")->getFont()->getColor()->getRGB());
+        $this->assertSame('FEE2E2', $colorSheet->getStyle("I{$rBelum}")->getFill()->getStartColor()->getRGB());
+
+        $rProses = $rowByName['CLR-AGUNAN-PROSES'];
+        $this->assertTrue($colorSheet->getStyle("I{$rProses}")->getFont()->getBold());
+        $this->assertSame('1D4ED8', $colorSheet->getStyle("I{$rProses}")->getFont()->getColor()->getRGB());
+        $this->assertSame('DBEAFE', $colorSheet->getStyle("I{$rProses}")->getFill()->getStartColor()->getRGB());
+
+        $rSudah = $rowByName['CLR-AGUNAN-SUDAH'];
+        $this->assertTrue($colorSheet->getStyle("I{$rSudah}")->getFont()->getBold());
+        $this->assertSame('15803D', $colorSheet->getStyle("I{$rSudah}")->getFont()->getColor()->getRGB());
+        $this->assertSame('DCFCE7', $colorSheet->getStyle("I{$rSudah}")->getFill()->getStartColor()->getRGB());
+
         // 2. Halaman UI Import tampil cleanly
         $importPageRes = $this->actingAs($this->legalUser)->get(route('legal.sertifikat.import', [
             'ubs_id' => $this->ubsLhr->id,

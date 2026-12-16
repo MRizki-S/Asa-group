@@ -130,6 +130,42 @@ class LegalSertifikatExport implements FromArray, WithHeadings, WithStyles, Shou
                 }
             }
 
+            $statusSertifColors = [
+                LegalSertifikat::STATUS_READY => ['font' => '15803D', 'fill' => 'DCFCE7'],
+                LegalSertifikat::STATUS_AGUNAN => ['font' => 'B45309', 'fill' => 'FEF9C3'],
+            ];
+
+            $statusTebusColors = [
+                LegalSertifikat::TEBUS_BELUM_DITEBUS => ['font' => 'B91C1C', 'fill' => 'FEE2E2'],
+                LegalSertifikat::TEBUS_PROSES_TEBUS => ['font' => '1D4ED8', 'fill' => 'DBEAFE'],
+                LegalSertifikat::TEBUS_SUDAH_DITEBUS => ['font' => '15803D', 'fill' => 'DCFCE7'],
+            ];
+
+            $applyBadgeStyle = static function (string $cell, array $palette) use ($sheet): void {
+                $sheet->getStyle($cell)->applyFromArray([
+                    'font' => [
+                        'bold' => true,
+                        'color' => ['rgb' => $palette['font']],
+                    ],
+                    'fill' => [
+                        'fillType' => Fill::FILL_SOLID,
+                        'startColor' => ['rgb' => $palette['fill']],
+                    ],
+                ]);
+            };
+
+            foreach ($this->sertifikats->values() as $index => $item) {
+                $row = 7 + $index;
+
+                if (isset($statusSertifColors[$item->status_sertif])) {
+                    $applyBadgeStyle("E{$row}", $statusSertifColors[$item->status_sertif]);
+                }
+
+                if ($item->status_sertif !== LegalSertifikat::STATUS_READY && isset($statusTebusColors[$item->status_tebus])) {
+                    $applyBadgeStyle("I{$row}", $statusTebusColors[$item->status_tebus]);
+                }
+            }
+
             $sheet->getStyle("A7:B{$lastRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
             $sheet->getStyle("E7:F{$lastRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
             $sheet->getStyle("I7:I{$lastRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
