@@ -94,7 +94,10 @@ class PembangunanUnitVendorController extends Controller
         ];
 
         return $includeDiproses
-            ? ['diproses' => 'Diajukan'] + $options
+            ? [
+                'diproses_ditolak' => 'Diajukan & Ditolak',
+                'diproses' => 'Diajukan',
+            ] + $options
             : $options;
     }
 
@@ -123,14 +126,16 @@ class PembangunanUnitVendorController extends Controller
     public function index(Request $request)
     {
         $user = Auth::user();
-        $defaultStatus = ($user && !$user->hasRole('Superadmin') && !$user->can('gudang.pekerjaan-vendor.aksi') && PembangunanUnitVendorOrder::where('status', 'ditolak')->exists())
-            ? 'all'
+        $defaultStatus = ($user && !$user->hasRole('Superadmin') && !$user->can('gudang.pekerjaan-vendor.aksi') && ($user->can('gudang.pekerjaan-vendor.create') || $user->can('gudang.pekerjaan-vendor.edit')))
+            ? 'diproses_ditolak'
             : 'diproses';
 
         $status = $request->get('status', $defaultStatus);
         $query = $this->baseQuery();
 
-        if ($status !== 'all') {
+        if ($status === 'diproses_ditolak') {
+            $query->whereIn('status', ['diproses', 'ditolak']);
+        } elseif ($status !== 'all') {
             $query->where('status', $status);
         }
 

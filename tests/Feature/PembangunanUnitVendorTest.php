@@ -409,16 +409,18 @@ class PembangunanUnitVendorTest extends TestCase
             ->get(route('gudang.pekerjaanVendor.index'))
             ->assertStatus(200)
             ->assertSee('Pekerjaan Badge Test')
+            ->assertViewHas('status', 'diproses_ditolak')
             ->getContent();
         $this->assertSame($baselineDitolak + 1, $extractBadge($adminRejectedHtml));
 
         $spvAfterRejectHtml = $this->actingAs($this->spvLogistik)
             ->get(route('gudang.pekerjaanVendor.index'))
             ->assertStatus(200)
+            ->assertViewHas('status', 'diproses')
             ->getContent();
         $this->assertSame($baselineDiproses > 0 ? $baselineDiproses : null, $extractBadge($spvAfterRejectHtml));
 
-        // Setelah diajukan ulang: Admin Gudang kembali ke baseline ditolak
+        // Setelah diajukan ulang: Admin Gudang kembali ke baseline ditolak, status tetap tampil di diproses_ditolak
         $this->actingAs($this->adminGudang)
             ->patch(route('gudang.pekerjaanVendor.resubmit', $orderId))
             ->assertRedirect();
@@ -426,7 +428,18 @@ class PembangunanUnitVendorTest extends TestCase
         $adminAfterResubmitHtml = $this->actingAs($this->adminGudang)
             ->get(route('gudang.pekerjaanVendor.index'))
             ->assertStatus(200)
+            ->assertSee('Pekerjaan Badge Test')
             ->getContent();
         $this->assertSame($baselineDitolak > 0 ? $baselineDitolak : null, $extractBadge($adminAfterResubmitHtml));
+
+        // Setelah di-ACC (selesai): tidak tampil di default filter diproses_ditolak milik Admin Gudang
+        $this->actingAs($this->spvLogistik)
+            ->patch(route('gudang.pekerjaanVendor.acc', $orderId))
+            ->assertRedirect();
+
+        $this->actingAs($this->adminGudang)
+            ->get(route('gudang.pekerjaanVendor.index'))
+            ->assertStatus(200)
+            ->assertDontSee('Pekerjaan Badge Test');
     }
 }
