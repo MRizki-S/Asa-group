@@ -1,6 +1,7 @@
 <?php
 namespace App\Providers;
 
+use App\Models\LegalOrderSertifikat;
 use App\Models\PembangunanKawasanBarangOrder;
 use App\Models\PembangunanKawasanBarangReturn;
 use App\Models\PembangunanLainBarangOrder;
@@ -59,6 +60,7 @@ class AppServiceProvider extends ServiceProvider
             $pendingReturnLain = 0;
 
             $pendingPekerjaanVendor = 0;
+            $pendingLegalOrderCount = 0;
 
             if (Auth::check()) {
                 $user = Auth::user();
@@ -142,6 +144,14 @@ class AppServiceProvider extends ServiceProvider
                 if ($isSuperadmin || ($user->can('gudang.pekerjaan-vendor.read') && $user->can('gudang.pekerjaan-vendor.aksi'))) {
                     $pendingPekerjaanVendor = PembangunanUnitVendorOrder::where('status', 'diproses')->count();
                 }
+
+                // Order Sertifikat Legal berstatus Menunggu Konfirmasi
+                if ($isSuperadmin || $user->can('legal.order-sertifikat.read')) {
+                    $pendingLegalOrderCount = LegalOrderSertifikat::where(
+                        'status',
+                        LegalOrderSertifikat::STATUS_MENUNGGU_KONFIRMASI
+                    )->count();
+                }
             }
 
             $totalPendingOrder = $pendingOrderUnit + $pendingOrderKawasan + $pendingOrderProyek + $pendingOrderLain;
@@ -163,6 +173,7 @@ class AppServiceProvider extends ServiceProvider
 
                 'totalPendingMaterial' => $totalPendingMaterial,
                 'pendingPekerjaanVendor' => $pendingPekerjaanVendor,
+                'pendingLegalOrderCount' => $pendingLegalOrderCount,
             ]);
         });
     }

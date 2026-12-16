@@ -24,6 +24,7 @@ use Database\Seeders\Permissions\MenuGudangSeeder;
 use Database\Seeders\Permissions\PembangunanLainPermissionSeeder;
 use Database\Seeders\Permissions\PembangunanUnitVendorPermissionSeeder;
 use Database\Seeders\Permissions\HrManagementPermissionSeeder;
+use Database\Seeders\Permissions\LegalPermissionSeeder;
 use Database\Seeders\Roles\ManagerDukunganLayananRoleSeeder;
 use Database\Seeders\Roles\MarketingRoleSeeder;
 use Database\Seeders\Roles\ProjectManagerRoleSeeder;
@@ -75,6 +76,9 @@ class DatabaseSeeder extends Seeder
 
             // HR Management Sistem
             HrManagementPermissionSeeder::class,
+
+            // Legal Sistem
+            LegalPermissionSeeder::class,
         ]);
 
         // Role >> Assign permission (Saat ini masih selesai di marketing sistem)

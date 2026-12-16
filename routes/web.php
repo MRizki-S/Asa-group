@@ -1047,6 +1047,81 @@ Route::middleware(['auth', 'can:keuangan.upah-borongan.akuntan.read'])->prefix('
     Route::resource('persetujuan-upah-kontraktor', App\Http\Controllers\Akuntan\PersetujuanUpahKontraktorController::class)->only(['index', 'update'])->names('akuntan.persetujuanUpahKontraktor');
     Route::resource('persetujuan-upah-kawasan', App\Http\Controllers\Akuntan\PersetujuanUpahKawasanController::class)->only(['index', 'update'])->names('akuntan.persetujuanUpahKawasan');
 });
+Route::middleware('auth')->prefix('legal')->name('legal.')->group(function () {
+    Route::get('sertifikat', [\App\Http\Controllers\Legal\SertifikatController::class, 'index'])
+        ->middleware('can:legal.sertifikat.read')
+        ->name('sertifikat.index');
+    Route::get('sertifikat/dashboard', [\App\Http\Controllers\Legal\SertifikatController::class, 'dashboard'])
+        ->middleware('can:legal.sertifikat.dashboard')
+        ->name('sertifikat.dashboard');
+    Route::get('sertifikat/export', [\App\Http\Controllers\Legal\SertifikatController::class, 'export'])
+        ->middleware('can:legal.sertifikat.export')
+        ->name('sertifikat.export');
+
+    Route::middleware('can:legal.sertifikat.import')->group(function () {
+        Route::get('sertifikat/import', [\App\Http\Controllers\Legal\SertifikatController::class, 'importPage'])->name('sertifikat.import');
+        Route::get('sertifikat/import/template', [\App\Http\Controllers\Legal\SertifikatController::class, 'downloadTemplate'])->name('sertifikat.import.template');
+        Route::post('sertifikat/import/preview', [\App\Http\Controllers\Legal\SertifikatController::class, 'importPreview'])->name('sertifikat.import.preview');
+        Route::post('sertifikat/import', [\App\Http\Controllers\Legal\SertifikatController::class, 'importStore'])->name('sertifikat.import.store');
+    });
+
+    Route::middleware('can:legal.sertifikat.aksi-arsip')->group(function () {
+        Route::get('sertifikat/diarsipkan', [\App\Http\Controllers\Legal\SertifikatController::class, 'archivedIndex'])->name('sertifikat.diarsipkan');
+        Route::patch('sertifikat/{sertifikat}/archive', [\App\Http\Controllers\Legal\SertifikatController::class, 'archive'])->whereNumber('sertifikat')->name('sertifikat.archive');
+        Route::patch('sertifikat/{sertifikat}/unarchive', [\App\Http\Controllers\Legal\SertifikatController::class, 'unarchive'])->whereNumber('sertifikat')->name('sertifikat.unarchive');
+    });
+
+    Route::get('sertifikat/arsip', [\App\Http\Controllers\Legal\SertifikatController::class, 'arsip'])
+        ->middleware('can:legal.sertifikat.history-delete')
+        ->name('sertifikat.arsip');
+    Route::post('sertifikat', [\App\Http\Controllers\Legal\SertifikatController::class, 'store'])
+        ->middleware('can:legal.sertifikat.create')
+        ->name('sertifikat.store');
+    Route::get('sertifikat/{sertifikat}', [\App\Http\Controllers\Legal\SertifikatController::class, 'show'])
+        ->whereNumber('sertifikat')
+        ->middleware('can:legal.sertifikat.history')
+        ->name('sertifikat.show');
+    Route::get('sertifikat/{sertifikat}/edit', [\App\Http\Controllers\Legal\SertifikatController::class, 'edit'])
+        ->whereNumber('sertifikat')
+        ->middleware('can:legal.sertifikat.edit')
+        ->name('sertifikat.edit');
+    Route::put('sertifikat/{sertifikat}', [\App\Http\Controllers\Legal\SertifikatController::class, 'update'])
+        ->whereNumber('sertifikat')
+        ->middleware('can:legal.sertifikat.edit')
+        ->name('sertifikat.update');
+    Route::delete('sertifikat/{sertifikat}', [\App\Http\Controllers\Legal\SertifikatController::class, 'destroy'])
+        ->whereNumber('sertifikat')
+        ->middleware('can:legal.sertifikat.delete')
+        ->name('sertifikat.destroy');
+
+    Route::get('order', [\App\Http\Controllers\Legal\OrderSertifikatController::class, 'index'])
+        ->middleware('can:legal.order-sertifikat.read')
+        ->name('order.index');
+    Route::post('order', [\App\Http\Controllers\Legal\OrderSertifikatController::class, 'store'])
+        ->middleware('can:legal.order-sertifikat.create')
+        ->name('order.store');
+    Route::put('order/{order}', [\App\Http\Controllers\Legal\OrderSertifikatController::class, 'update'])
+        ->whereNumber('order')
+        ->middleware('can:legal.order-sertifikat.edit-order')
+        ->name('order.update');
+    Route::patch('order/{order}/cancel', [\App\Http\Controllers\Legal\OrderSertifikatController::class, 'cancel'])
+        ->whereNumber('order')
+        ->middleware('can:legal.order-sertifikat.cancel')
+        ->name('order.cancel');
+    Route::patch('order/{order}/process', [\App\Http\Controllers\Legal\OrderSertifikatController::class, 'process'])
+        ->whereNumber('order')
+        ->middleware('can:legal.order-sertifikat.konfirmasi-proses')
+        ->name('order.process');
+    Route::get('order/{order}/sertifikat/edit', [\App\Http\Controllers\Legal\OrderSertifikatController::class, 'editSertifikat'])
+        ->whereNumber('order')
+        ->middleware('can:legal.order-sertifikat.read')
+        ->name('order.editSertifikat');
+    Route::put('order/{order}/sertifikat', [\App\Http\Controllers\Legal\OrderSertifikatController::class, 'updateSertifikat'])
+        ->whereNumber('order')
+        ->middleware('can:legal.order-sertifikat.konfirmasi-proses')
+        ->name('order.updateSertifikat');
+});
+
 Route::middleware('auth')->prefix('kpi')->group(function () {
     Route::resource('komponen', KpiKomponenController::class)->names('kpi.komponen');
     Route::resource('user', KpiUserController::class)->names('kpi.user');

@@ -59,7 +59,7 @@
     scrollTop: false
 }" x-init="darkMode = JSON.parse(localStorage.getItem('darkMode'));
 $watch('darkMode', value => localStorage.setItem('darkMode', JSON.stringify(value)));
-if (page === 'RekapNotaMasuk') { sidebarToggle = true; }" @sidebar-minimize.window="sidebarToggle = true"
+if (['RekapNotaMasuk', 'Legal-Sertifikat', 'Legal-Sertifikat-Diarsipkan', 'Legal-Order'].includes(page)) { sidebarToggle = true; }" @sidebar-minimize.window="sidebarToggle = true"
     :class="{ 'dark bg-gray-900': darkMode === true }">
 
     <!-- Preloader -->
@@ -75,7 +75,7 @@ if (page === 'RekapNotaMasuk') { sidebarToggle = true; }" @sidebar-minimize.wind
             @include('partials.header')
 
             <main>
-                <div class="p-4 mx-auto max-w-screen-2xl md:p-6">
+                <div class="p-4 mx-auto md:p-6" :class="['Legal-Sertifikat', 'Legal-Sertifikat-Diarsipkan', 'Legal-Order'].includes(page) ? 'max-w-full' : 'max-w-screen-2xl'">
                     @yield('content')
                 </div>
             </main>

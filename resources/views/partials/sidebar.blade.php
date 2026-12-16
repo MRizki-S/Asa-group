@@ -2418,6 +2418,92 @@
             </div>
             @endcanany
 
+            @canany(['legal.sertifikat.read', 'legal.order-sertifikat.read'])
+            <div>
+                <h3 class="mb-2 text-xs uppercase leading-[20px] text-gray-400">
+                    <span class="menu-group-title" :class="sidebarToggle ? 'lg:hidden' : ''">
+                        Legal
+                    </span>
+
+                    <svg :class="sidebarToggle ? 'lg:block hidden' : 'hidden'"
+                        class="mx-auto fill-current menu-group-icon" width="24" height="24"
+                        viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path fill-rule="evenodd" clip-rule="evenodd"
+                            d="M5.99915 10.2451C6.96564 10.2451 7.74915 11.0286 7.74915 11.9951V12.0051C7.74915 12.9716 6.96564 13.7551 5.99915 13.7551C5.03265 13.7551 4.24915 12.9716 4.24915 12.0051V11.9951C4.24915 11.0286 5.03265 10.2451 5.99915 10.2451ZM17.9991 10.2451C18.9656 10.2451 19.7491 11.0286 19.7491 11.9951V12.0051C19.7491 12.9716 18.9656 13.7551 17.9991 13.7551C17.0326 13.7551 16.2491 12.9716 16.2491 12.0051V11.9951C16.2491 11.0286 17.0326 10.2451 17.9991 10.2451ZM13.7491 11.9951C13.7491 11.0286 12.9656 10.2451 11.9991 10.2451C11.0326 10.2451 10.2491 11.0286 10.2491 11.9951V12.0051C10.2491 12.9716 11.0326 13.7551 11.9991 13.7551C12.9656 13.7551 13.7491 12.9716 13.7491 12.0051V11.9951Z"
+                            fill="" />
+                    </svg>
+                </h3>
+
+                <ul class="flex flex-col gap-2 mb-6">
+                    <li>
+                        <a href="#"
+                            @click.prevent="selected = (selected === 'LegalSertifikatGroup' ? '' : 'LegalSertifikatGroup')"
+                            class="menu-item group relative"
+                            :class="(selected === 'LegalSertifikatGroup' || page === 'Legal-Sertifikat' || page === 'Legal-Order' || page === 'Legal-Sertifikat-Diarsipkan') ? 'menu-item-active' : 'menu-item-inactive'">
+                            <svg :class="(selected === 'LegalSertifikatGroup' || page === 'Legal-Sertifikat' || page === 'Legal-Order' || page === 'Legal-Sertifikat-Diarsipkan') ? 'text-brand-500 dark:text-brand-400' : 'text-gray-500 group-hover:text-gray-700 dark:text-gray-400 dark:group-hover:text-gray-300'"
+                                class="w-6 h-6 size-6" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"
+                                width="24" height="24" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="1.5">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
+                            </svg>
+                            <span class="menu-item-text" :class="sidebarToggle ? 'lg:hidden' : ''">
+                                Sertifikat
+                            </span>
+                            @can('legal.order-sertifikat.read')
+                                @if(($pendingLegalOrderCount ?? 0) > 0)
+                                    <span :class="sidebarToggle ? 'lg:hidden' : ''"
+                                        class="ml-auto mr-6 inline-flex items-center justify-center min-w-5 h-5 px-1.5 text-[11px] font-bold leading-none text-white bg-red-600 rounded-full shadow-xs">
+                                        {{ $pendingLegalOrderCount }}
+                                    </span>
+                                    <span :class="sidebarToggle ? 'lg:block' : 'hidden'"
+                                        class="hidden absolute top-2 right-2 w-2 h-2 bg-red-600 rounded-full"></span>
+                                @endif
+                            @endcan
+                            <svg class="menu-item-arrow absolute right-2.5 top-1/2 -translate-y-1/2 stroke-current"
+                                :class="[(selected === 'LegalSertifikatGroup' || page === 'Legal-Sertifikat' || page === 'Legal-Order' || page === 'Legal-Sertifikat-Diarsipkan') ? 'menu-item-arrow-active' : 'menu-item-arrow-inactive', sidebarToggle ? 'lg:hidden' : '']"
+                                width="20" height="20" viewBox="0 0 20 20" fill="none"
+                                xmlns="http://www.w3.org/2000/svg">
+                                <path d="M4.79175 7.39584L10.0001 12.6042L15.2084 7.39585" stroke=""
+                                    stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>
+                        </a>
+
+                        <!-- Dropdown Menu Start -->
+                        <div class="overflow-hidden transform translate"
+                            :class="(selected === 'LegalSertifikatGroup' || page === 'Legal-Sertifikat' || page === 'Legal-Order' || page === 'Legal-Sertifikat-Diarsipkan') ? 'block' : 'hidden'">
+                            <ul :class="sidebarToggle ? 'lg:hidden' : 'flex'"
+                                class="flex flex-col gap-1 mt-2 menu-dropdown pl-9">
+                                @can('legal.sertifikat.read')
+                                <li>
+                                    <a href="{{ route('legal.sertifikat.index') }}"
+                                        class="menu-dropdown-item group"
+                                        :class="(page === 'Legal-Sertifikat' || page === 'Legal-Sertifikat-Diarsipkan') ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">
+                                        Sirkulasi &amp; Posisi Sertifikat
+                                    </a>
+                                </li>
+                                @endcan
+                                @can('legal.order-sertifikat.read')
+                                <li>
+                                    <a href="{{ route('legal.order.index') }}"
+                                        class="menu-dropdown-item group flex items-center justify-between"
+                                        :class="page === 'Legal-Order' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">
+                                        <span>Order Sertifikat</span>
+                                        @if(($pendingLegalOrderCount ?? 0) > 0)
+                                            <span class="inline-flex items-center justify-center min-w-5 h-5 px-1.5 text-[10px] font-bold leading-none text-white bg-red-600 rounded-full shadow-xs">
+                                                {{ $pendingLegalOrderCount }}
+                                            </span>
+                                        @endif
+                                    </a>
+                                </li>
+                                @endcan
+                            </ul>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+            @endcanany
+
              @canany(['kpi.master-kpi.read', 'kpi.kpi-user.read'])
                 <div>
                     <h3 class="mb-2 text-xs uppercase leading-[20px] text-gray-400">
