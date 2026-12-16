@@ -140,9 +140,20 @@ class AppServiceProvider extends ServiceProvider
                     $pendingReturnLain = PembangunanLainBarangReturn::where('status', 'diproses')->count();
                 }
 
-                // Pekerjaan Vendor pending counts (untuk SPV Logistik & Pengadaan / Superadmin yang berhak ACC)
-                if ($isSuperadmin || ($user->can('gudang.pekerjaan-vendor.read') && $user->can('gudang.pekerjaan-vendor.aksi'))) {
-                    $pendingPekerjaanVendor = PembangunanUnitVendorOrder::where('status', 'diproses')->count();
+                // Pekerjaan Vendor pending counts:
+                // - SPV/Superadmin (berhak ACC) melihat pengajuan 'diproses'
+                // - Admin Gudang (berhak input/edit) & Superadmin juga melihat pengajuan 'ditolak'
+                if ($isSuperadmin || $user->can('gudang.pekerjaan-vendor.read')) {
+                    $vendorStatuses = [];
+                    if ($isSuperadmin || $user->can('gudang.pekerjaan-vendor.aksi')) {
+                        $vendorStatuses[] = 'diproses';
+                    }
+                    if ($isSuperadmin || $user->can('gudang.pekerjaan-vendor.create') || $user->can('gudang.pekerjaan-vendor.edit')) {
+                        $vendorStatuses[] = 'ditolak';
+                    }
+                    if (!empty($vendorStatuses)) {
+                        $pendingPekerjaanVendor = PembangunanUnitVendorOrder::whereIn('status', $vendorStatuses)->count();
+                    }
                 }
 
                 // Order Sertifikat Legal berstatus Menunggu Konfirmasi

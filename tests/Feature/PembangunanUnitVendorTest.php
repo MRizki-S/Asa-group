@@ -363,4 +363,70 @@ class PembangunanUnitVendorTest extends TestCase
         $this->assertStringContainsString('PENGAJUAN ULANG PEKERJAAN VENDOR', $spy->sent[2][1]);
         $this->assertStringContainsString('ACC PEKERJAAN VENDOR', $spy->sent[3][1]);
     }
+
+    public function test_sidebar_badge_counts_rejected_vendor_orders_for_admin_gudang(): void
+    {
+        $baselineDitolak = PembangunanUnitVendorOrder::where('status', 'ditolak')->count();
+        $baselineDiproses = PembangunanUnitVendorOrder::where('status', 'diproses')->count();
+
+        $extractBadge = function (string $html): ?int {
+            if (preg_match('/Pekerjaan Vendor\s*<\/span>\s*<span[^>]*>\s*(\d+)\s*<\/span>/s', $html, $m)) {
+                return (int) $m[1];
+            }
+            return null;
+        };
+
+        $storeRes = $this->actingAs($this->adminGudang)->postJson(route('gudang.pekerjaanVendor.store'), [
+            'pembangunan_unit_id' => $this->unitProses->id,
+            'pembangunan_unit_qc_id' => $this->qcReguler->id,
+            'tanggal' => '2026-12-02',
+            'items' => [
+                ['pekerjaan' => 'Pekerjaan Badge Test', 'nama_vendor' => 'CV Test', 'nominal' => 500000],
+            ],
+        ]);
+        $storeRes->assertStatus(200);
+        $orderId = $storeRes->json('order_id');
+
+        // Saat diproses: SPV bertambah 1, Admin Gudang tetap baseline ditolak
+        $spvHtml = $this->actingAs($this->spvLogistik)
+            ->get(route('gudang.pekerjaanVendor.index'))
+            ->assertStatus(200)
+            ->getContent();
+        $this->assertSame($baselineDiproses + 1, $extractBadge($spvHtml));
+
+        $adminHtml = $this->actingAs($this->adminGudang)
+            ->get(route('gudang.pekerjaanVendor.index'))
+            ->assertStatus(200)
+            ->getContent();
+        $this->assertSame($baselineDitolak > 0 ? $baselineDitolak : null, $extractBadge($adminHtml));
+
+        // Setelah ditolak: Admin Gudang bertambah 1, SPV kembali ke baseline diproses
+        $this->actingAs($this->spvLogistik)
+            ->patch(route('gudang.pekerjaanVendor.tolak', $orderId), ['alasan_tolak' => 'Revisi nominal'])
+            ->assertRedirect();
+
+        $adminRejectedHtml = $this->actingAs($this->adminGudang)
+            ->get(route('gudang.pekerjaanVendor.index'))
+            ->assertStatus(200)
+            ->assertSee('Pekerjaan Badge Test')
+            ->getContent();
+        $this->assertSame($baselineDitolak + 1, $extractBadge($adminRejectedHtml));
+
+        $spvAfterRejectHtml = $this->actingAs($this->spvLogistik)
+            ->get(route('gudang.pekerjaanVendor.index'))
+            ->assertStatus(200)
+            ->getContent();
+        $this->assertSame($baselineDiproses > 0 ? $baselineDiproses : null, $extractBadge($spvAfterRejectHtml));
+
+        // Setelah diajukan ulang: Admin Gudang kembali ke baseline ditolak
+        $this->actingAs($this->adminGudang)
+            ->patch(route('gudang.pekerjaanVendor.resubmit', $orderId))
+            ->assertRedirect();
+
+        $adminAfterResubmitHtml = $this->actingAs($this->adminGudang)
+            ->get(route('gudang.pekerjaanVendor.index'))
+            ->assertStatus(200)
+            ->getContent();
+        $this->assertSame($baselineDitolak > 0 ? $baselineDitolak : null, $extractBadge($adminAfterResubmitHtml));
+    }
 }

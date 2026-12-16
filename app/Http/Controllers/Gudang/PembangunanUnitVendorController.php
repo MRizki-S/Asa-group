@@ -122,7 +122,12 @@ class PembangunanUnitVendorController extends Controller
 
     public function index(Request $request)
     {
-        $status = $request->get('status', 'diproses');
+        $user = Auth::user();
+        $defaultStatus = ($user && !$user->hasRole('Superadmin') && !$user->can('gudang.pekerjaan-vendor.aksi') && PembangunanUnitVendorOrder::where('status', 'ditolak')->exists())
+            ? 'all'
+            : 'diproses';
+
+        $status = $request->get('status', $defaultStatus);
         $query = $this->baseQuery();
 
         if ($status !== 'all') {
