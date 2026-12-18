@@ -953,6 +953,8 @@ Route::middleware('auth')->prefix('produksi')->group(function () {
         ->name('produksi.pembangunanUnit.laporanBahan');
     Route::get('/pembangunan-unit/{id}/laporan-termin/export', [TerminController::class, 'exportLaporanTermin'])
         ->name('produksi.pembangunanUnit.laporanTermin.export');
+    Route::get('/pembangunan-unit/{id}/laporan-termin-per-barang/export', [TerminController::class, 'exportLaporanTerminPerBarang'])
+        ->name('produksi.pembangunanUnit.laporanTerminPerBarang.export');
 
     Route::get('/pembangunan-proyek/{id}/laporan-termin/export', [TerminController::class, 'exportLaporanTerminProyek'])
         ->name('produksi.pembangunanProyek.laporanTermin.export');

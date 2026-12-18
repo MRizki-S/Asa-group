@@ -707,6 +707,532 @@ class TerminController extends Controller
         );
     }
 
+    /**
+     * Export Laporan Termin Per Barang untuk Pembangunan Unit (Material Stock, Direct, Vendor, Borongan, Harian, dan Servis).
+     */
+    public function exportLaporanTerminPerBarang(string $id)
+    {
+        $unit = PembangunanUnit::with([
+            'unit.tahap.perumahaan',
+            'pembangunanUnitQc' => function ($query) {
+                $query->orderBy('qc_urutan_ke', 'asc');
+            },
+            'pembangunanUnitQc.pembangunanUnitUpah',
+            'pembangunanUnitQc.pembangunanUnitBahan.barang.baseUnit',
+            'pembangunanUnitQc.vendorOrders' => function ($query) {
+                $query->where('status', 'selesai')->with('details')->orderBy('tanggal', 'asc');
+            },
+            'terminUpahHarian.alokasi.detail.pengajuan',
+            'terminUpahHarian.tukang',
+        ])->findOrFail($id);
+
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Laporan Termin Per Barang');
+        $sheet->getParent()->getDefaultStyle()->getFont()->setName('Arial')->setSize(10);
+
+        $styles = $this->getTerminExcelStyles();
+
+        $namaPerumahan = $unit->unit->tahap->perumahaan->nama_perumahaan ?? '-';
+        $namaUnit = $unit->unit->nama_unit ?? '-';
+
+        $sheet->setCellValue('A1', 'LAPORAN TERMIN PER BARANG PEMBANGUNAN UNIT');
+        $sheet->getStyle('A1')->applyFromArray($styles['headerMain']);
+
+        $sheet->setCellValue('A2', "Perumahan: {$namaPerumahan} | Unit: {$namaUnit}");
+        $sheet->getStyle('A2')->getFont()->setBold(true)->setSize(11)->setColor(new \PhpOffice\PhpSpreadsheet\Style\Color('FF475569'));
+
+        $sheet->setCellValue('A3', 'Tanggal Export: ' . date('d F Y H:i') . ' WIB');
+        $sheet->getStyle('A3')->getFont()->setItalic(true)->setSize(9)->setColor(new \PhpOffice\PhpSpreadsheet\Style\Color('FF64748B'));
+
+        $regularQcs = $unit->pembangunanUnitQc->where('is_servis', false)->values();
+        $servisQcs = $unit->pembangunanUnitQc->where('is_servis', true)->values();
+
+        $row = 5;
+
+        // =========================================================================
+        // 1. RINCIAN BIAYA PEMBANGUNAN UNIT (PER BARANG)
+        // =========================================================================
+        $sheet->mergeCells("A{$row}:E{$row}");
+        $sheet->setCellValue("A{$row}", ' RINCIAN BIAYA PEMBANGUNAN UNIT (PER BARANG)');
+        $sheet->getStyle("A{$row}:E{$row}")->applyFromArray($styles['sectionBanner']);
+        $sheet->getRowDimension($row)->setRowHeight(24);
+        $row++;
+
+        // 1. Material Stock
+        $materialStockItems = $this->groupUnitBahanByStockType($regularQcs, true);
+        $totalMaterialStock = $this->writePerBarangMaterialSection(
+            $sheet,
+            $row,
+            '   1. MATERIAL STOCK',
+            $materialStockItems,
+            'SUBTOTAL MATERIAL STOCK',
+            'Tidak ada data material stock.',
+            $styles
+        );
+
+        // 2. Material Direct
+        $materialDirectItems = $this->groupUnitBahanByStockType($regularQcs, false);
+        $totalMaterialDirect = $this->writePerBarangMaterialSection(
+            $sheet,
+            $row,
+            '   2. MATERIAL DIRECT',
+            $materialDirectItems,
+            'SUBTOTAL MATERIAL DIRECT',
+            'Tidak ada data material direct.',
+            $styles
+        );
+
+        // 3. Pekerjaan Vendor
+        $totalVendor = $this->writePerBarangVendorSection($sheet, $row, $regularQcs, $styles);
+
+        // 4. Gaji Tukang Borongan
+        $totalUpahBorongan = $this->writePerBarangBoronganSection($sheet, $row, $regularQcs, $styles);
+
+        // 5. Gaji Tukang Harian
+        $totalUpahHarian = $this->writePerBarangUpahHarianSection(
+            $sheet,
+            $row,
+            '   5. GAJI TUKANG HARIAN',
+            $unit->terminUpahHarian,
+            'SUBTOTAL GAJI TUKANG HARIAN',
+            'Tidak ada data gaji tukang harian.',
+            $styles
+        );
+
+        $row += 2;
+
+        // =========================================================================
+        // 2. TOTAL BIAYA PEMBANGUNAN UNIT (SEBELUM SERVIS)
+        // =========================================================================
+        $totalPembangunan = $totalMaterialStock + $totalMaterialDirect + $totalVendor + $totalUpahBorongan + $totalUpahHarian;
+
+        $this->writeSummaryRow($sheet, $row, 'GRAND TOTAL MATERIAL STOCK', $totalMaterialStock, $styles['subtotal'], $styles['currencyFormat']);
+        $this->writeSummaryRow($sheet, $row, 'GRAND TOTAL MATERIAL DIRECT', $totalMaterialDirect, $styles['subtotal'], $styles['currencyFormat']);
+        $this->writeSummaryRow($sheet, $row, 'GRAND TOTAL PEKERJAAN VENDOR', $totalVendor, $styles['subtotal'], $styles['currencyFormat']);
+        $this->writeSummaryRow($sheet, $row, 'GRAND TOTAL GAJI TUKANG BORONGAN', $totalUpahBorongan, $styles['subtotal'], $styles['currencyFormat']);
+        $this->writeSummaryRow($sheet, $row, 'GRAND TOTAL GAJI TUKANG HARIAN', $totalUpahHarian, $styles['subtotal'], $styles['currencyFormat']);
+        $this->writeSummaryRow($sheet, $row, 'TOTAL BIAYA KESELURUHAN (MATERIAL + VENDOR + GAJI)', $totalPembangunan, $styles['grandTotalFinal'], $styles['currencyFormat'], 24);
+
+        $row += 3;
+
+        // =========================================================================
+        // 3. BAGIAN SERVIS UNIT (JIKA ADA)
+        // =========================================================================
+        $totalServisStock = 0.0;
+        $totalServisDirect = 0.0;
+        $totalServisGajiHarian = 0.0;
+
+        if ($servisQcs->isNotEmpty()) {
+            $sheet->mergeCells("A{$row}:E{$row}");
+            $sheet->setCellValue("A{$row}", ' SERVIS');
+            $sheet->getStyle("A{$row}:E{$row}")->applyFromArray($styles['sectionBanner']);
+            $sheet->getRowDimension($row)->setRowHeight(24);
+            $row++;
+
+            $servisStockItems = $this->groupUnitBahanByStockType($servisQcs, true);
+            $totalServisStock = $this->writePerBarangMaterialSection(
+                $sheet,
+                $row,
+                '   1. MATERIAL BARANG STOCK (SERVIS)',
+                $servisStockItems,
+                'SUBTOTAL MATERIAL BARANG STOCK SERVIS',
+                'Belum ada order material barang stock servis.',
+                $styles
+            );
+
+            $servisDirectItems = $this->groupUnitBahanByStockType($servisQcs, false);
+            $totalServisDirect = $this->writePerBarangMaterialSection(
+                $sheet,
+                $row,
+                '   2. MATERIAL BARANG DIRECT (SERVIS)',
+                $servisDirectItems,
+                'SUBTOTAL MATERIAL BARANG DIRECT SERVIS',
+                'Belum ada order material barang direct servis.',
+                $styles
+            );
+
+            // Saat ini pengajuan upah harian tidak memiliki pemisahan/flag servis di database
+            $totalServisGajiHarian = $this->writePerBarangUpahHarianSection(
+                $sheet,
+                $row,
+                '   3. GAJI HARIAN (SERVIS)',
+                collect(),
+                'SUBTOTAL GAJI HARIAN SERVIS',
+                'Tidak ada data gaji harian servis.',
+                $styles
+            );
+
+            $totalServisOverall = $totalServisStock + $totalServisDirect + $totalServisGajiHarian;
+            $this->writeSummaryRow($sheet, $row, 'SUBTOTAL REALISASI SERVIS', $totalServisOverall, $styles['subtotal'], $styles['currencyFormat']);
+            $row += 3;
+
+            // =========================================================================
+            // 4. GRAND TOTAL KESELURUHAN + SERVIS UNIT
+            // =========================================================================
+            $grandTotalAllMaterialStock = $totalMaterialStock + $totalServisStock;
+            $grandTotalAllMaterialDirect = $totalMaterialDirect + $totalServisDirect;
+            $grandTotalAllUpahHarian = $totalUpahHarian + $totalServisGajiHarian;
+            $grandTotalOverall = $totalPembangunan + $totalServisOverall;
+
+            $this->writeSummaryRow($sheet, $row, 'GRAND TOTAL MATERIAL STOCK (+ SERVIS)', $grandTotalAllMaterialStock, $styles['subtotal'], $styles['currencyFormat']);
+            $this->writeSummaryRow($sheet, $row, 'GRAND TOTAL MATERIAL DIRECT (+ SERVIS)', $grandTotalAllMaterialDirect, $styles['subtotal'], $styles['currencyFormat']);
+            $this->writeSummaryRow($sheet, $row, 'GRAND TOTAL PEKERJAAN VENDOR', $totalVendor, $styles['subtotal'], $styles['currencyFormat']);
+            $this->writeSummaryRow($sheet, $row, 'GRAND TOTAL GAJI TUKANG BORONGAN', $totalUpahBorongan, $styles['subtotal'], $styles['currencyFormat']);
+            $this->writeSummaryRow($sheet, $row, 'GRAND TOTAL GAJI TUKANG HARIAN (+ SERVIS)', $grandTotalAllUpahHarian, $styles['subtotal'], $styles['currencyFormat']);
+            $this->writeSummaryRow($sheet, $row, 'TOTAL BIAYA KESELURUHAN (MATERIAL + VENDOR + GAJI) + Servis Unit', $grandTotalOverall, $styles['grandTotalFinal'], $styles['currencyFormat'], 24);
+        }
+
+        $sheet->getColumnDimension('A')->setAutoSize(false)->setWidth(6);
+        $sheet->getColumnDimension('B')->setAutoSize(false)->setWidth(38);
+        $sheet->getColumnDimension('C')->setAutoSize(false)->setWidth(30);
+        $sheet->getColumnDimension('D')->setAutoSize(false)->setWidth(25);
+        $sheet->getColumnDimension('E')->setAutoSize(false)->setWidth(28);
+
+        $namaUnitClean = preg_replace('/[^A-Za-z0-9\-]/', '_', $unit->unit->nama_unit ?? 'Unit');
+        $filename = "Laporan_Termin_Per_Barang_{$namaUnitClean}.xlsx";
+
+        $writer = new Xlsx($spreadsheet);
+
+        return response()->streamDownload(
+            function () use ($writer) {
+                $writer->save('php://output');
+            },
+            $filename,
+            [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+                'Cache-Control' => 'max-age=0',
+            ],
+        );
+    }
+
+    private function getTerminExcelStyles(): array
+    {
+        $borderBlackColor = 'FF000000';
+
+        return [
+            'headerMain' => [
+                'font' => ['bold' => true, 'size' => 14, 'color' => ['argb' => 'FF1E293B']],
+                'alignment' => ['horizontal' => Alignment::HORIZONTAL_LEFT],
+            ],
+            'sectionBanner' => [
+                'font' => ['bold' => true, 'size' => 11, 'color' => ['argb' => 'FFFFFFFF']],
+                'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['argb' => 'FF1E3A8A']],
+                'alignment' => ['horizontal' => Alignment::HORIZONTAL_LEFT, 'vertical' => Alignment::VERTICAL_CENTER],
+                'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['argb' => $borderBlackColor]]],
+            ],
+            'categoryHeader' => [
+                'font' => ['bold' => true, 'size' => 10, 'color' => ['argb' => 'FF000000']],
+                'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['argb' => 'FFFFFF00']],
+                'alignment' => ['horizontal' => Alignment::HORIZONTAL_LEFT, 'vertical' => Alignment::VERTICAL_CENTER],
+                'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['argb' => $borderBlackColor]]],
+            ],
+            'tableHeader' => [
+                'font' => ['bold' => true, 'size' => 9, 'color' => ['argb' => 'FF334155']],
+                'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['argb' => 'FFF1F5F9']],
+                'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER],
+                'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['argb' => $borderBlackColor]]],
+            ],
+            'borderThin' => [
+                'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['argb' => $borderBlackColor]]],
+            ],
+            'bodyFill' => [
+                'fillType' => Fill::FILL_SOLID,
+                'startColor' => ['argb' => 'FFFAFAFA'],
+            ],
+            'subtotal' => [
+                'font' => ['bold' => true, 'size' => 10, 'color' => ['argb' => 'FF0F172A']],
+                'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['argb' => 'FFFEF3C7']],
+                'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['argb' => $borderBlackColor]]],
+            ],
+            'grandTotalFinal' => [
+                'font' => ['bold' => true, 'size' => 11, 'color' => ['argb' => 'FFFFFFFF']],
+                'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['argb' => 'FF15803D']],
+                'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['argb' => 'FF15803D']]],
+            ],
+            'currencyFormat' => '"Rp "' . '#,##0',
+        ];
+    }
+
+    private function groupUnitBahanByStockType($qcs, bool $isStock)
+    {
+        return $qcs->flatMap->pembangunanUnitBahan
+            ->filter(fn($item) => (bool) ($item->barang?->is_stock ?? false) === $isStock)
+            ->groupBy(fn($item) => $item->barang_id ? ('id_' . $item->barang_id) : ('name_' . $item->nama_barang . '_' . $item->satuan))
+            ->map(function ($group) {
+                $first = $group->first();
+                $jumlah = round((float) $group->sum('jumlah_pakai'), 3);
+                $totalHarga = round((float) $group->sum('harga_total_snapshot'), 2);
+                $namaBarang = $first->nama_barang ?: ($first->barang?->nama_barang ?? '-');
+                $satuan = $first->satuan ?: ($first->barang?->baseUnit?->nama ?? '');
+
+                return [
+                    'nama_barang' => $namaBarang,
+                    'satuan' => $satuan,
+                    'jumlah' => $jumlah,
+                    'total_harga' => $totalHarga,
+                ];
+            })
+            ->filter(fn($row) => $row['jumlah'] > 0 || $row['total_harga'] > 0)
+            ->sortBy('nama_barang', SORT_NATURAL | SORT_FLAG_CASE)
+            ->values();
+    }
+
+    private function writePerBarangMaterialSection($sheet, int &$row, string $sectionTitle, $items, string $subtotalLabel, string $emptyMessage, array $styles): float
+    {
+        $sheet->mergeCells("A{$row}:E{$row}");
+        $sheet->setCellValue("A{$row}", $sectionTitle);
+        $sheet->getStyle("A{$row}:E{$row}")->applyFromArray($styles['categoryHeader']);
+        $row++;
+
+        $sheet->setCellValue("A{$row}", 'NO');
+        $sheet->mergeCells("B{$row}:C{$row}");
+        $sheet->setCellValue("B{$row}", 'NAMA BARANG');
+        $sheet->setCellValue("D{$row}", 'JUMLAH BARANG');
+        $sheet->setCellValue("E{$row}", 'TOTAL HARGA');
+        $sheet->getStyle("A{$row}:E{$row}")->applyFromArray($styles['tableHeader']);
+        $row++;
+
+        $subtotal = 0.0;
+        $no = 1;
+
+        foreach ($items as $item) {
+            $subtotal += $item['total_harga'];
+            $qtyDisplay = $item['jumlah'] > 0 ? trim((float) $item['jumlah'] . ' ' . $item['satuan']) : '-';
+
+            $sheet->setCellValue("A{$row}", $no++);
+            $sheet->mergeCells("B{$row}:C{$row}");
+            $sheet->setCellValue("B{$row}", $item['nama_barang']);
+            $sheet->setCellValue("D{$row}", $qtyDisplay);
+            $sheet->setCellValue("E{$row}", $item['total_harga']);
+
+            $sheet->getStyle("A{$row}:E{$row}")->applyFromArray($styles['borderThin']);
+            $sheet->getStyle("A{$row}:E{$row}")->getFill()->applyFromArray($styles['bodyFill']);
+            $sheet->getStyle("A{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $sheet->getStyle("B{$row}:C{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
+            $sheet->getStyle("D{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $sheet->getStyle("E{$row}")->getNumberFormat()->setFormatCode($styles['currencyFormat']);
+            $sheet->getStyle("E{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+            $row++;
+        }
+
+        if ($items->isEmpty()) {
+            $sheet->mergeCells("A{$row}:E{$row}");
+            $sheet->setCellValue("A{$row}", $emptyMessage);
+            $sheet->getStyle("A{$row}:E{$row}")->applyFromArray($styles['borderThin'])->getFont()->setItalic(true);
+            $sheet->getStyle("A{$row}:E{$row}")->getFill()->applyFromArray($styles['bodyFill']);
+            $sheet->getStyle("A{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $row++;
+        }
+
+        $this->writeSummaryRow($sheet, $row, $subtotalLabel, $subtotal, $styles['subtotal'], $styles['currencyFormat']);
+        $row++;
+
+        return $subtotal;
+    }
+
+    private function writePerBarangVendorSection($sheet, int &$row, $regularQcs, array $styles): float
+    {
+        $sheet->mergeCells("A{$row}:E{$row}");
+        $sheet->setCellValue("A{$row}", '   3. PEKERJAAN VENDOR');
+        $sheet->getStyle("A{$row}:E{$row}")->applyFromArray($styles['categoryHeader']);
+        $row++;
+
+        $sheet->setCellValue("A{$row}", 'NO');
+        $sheet->setCellValue("B{$row}", 'PEKERJAAN VENDOR');
+        $sheet->setCellValue("C{$row}", 'NAMA VENDOR');
+        $sheet->setCellValue("D{$row}", 'TANGGAL');
+        $sheet->setCellValue("E{$row}", 'NOMINAL REAL');
+        $sheet->getStyle("A{$row}:E{$row}")->applyFromArray($styles['tableHeader']);
+        $row++;
+
+        $vendorOrders = $regularQcs->flatMap(fn($qc) => $qc->vendorOrders->where('status', 'selesai'))
+            ->sortBy('tanggal')
+            ->values();
+
+        $totalVendor = 0.0;
+        $noVendor = 1;
+
+        foreach ($vendorOrders as $vOrder) {
+            $tglVendor = $vOrder->tanggal ? $vOrder->tanggal->format('d M Y') : '-';
+            foreach ($vOrder->details as $vDetail) {
+                $nomVendor = (float) $vDetail->nominal;
+                $totalVendor += $nomVendor;
+
+                $sheet->setCellValue("A{$row}", $noVendor++);
+                $sheet->setCellValue("B{$row}", $vDetail->pekerjaan);
+                $sheet->setCellValue("C{$row}", $vDetail->nama_vendor ?: '-');
+                $sheet->setCellValue("D{$row}", $tglVendor);
+                $sheet->setCellValue("E{$row}", $nomVendor);
+
+                $sheet->getStyle("A{$row}:E{$row}")->applyFromArray($styles['borderThin']);
+                $sheet->getStyle("A{$row}:E{$row}")->getFill()->applyFromArray($styles['bodyFill']);
+                $sheet->getStyle("A{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                $sheet->getStyle("D{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                $sheet->getStyle("E{$row}")->getNumberFormat()->setFormatCode($styles['currencyFormat']);
+                $sheet->getStyle("E{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+                $row++;
+            }
+        }
+
+        if ($noVendor === 1) {
+            $sheet->mergeCells("A{$row}:E{$row}");
+            $sheet->setCellValue("A{$row}", 'Tidak ada data pekerjaan vendor.');
+            $sheet->getStyle("A{$row}:E{$row}")->applyFromArray($styles['borderThin'])->getFont()->setItalic(true);
+            $sheet->getStyle("A{$row}:E{$row}")->getFill()->applyFromArray($styles['bodyFill']);
+            $sheet->getStyle("A{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $row++;
+        }
+
+        $this->writeSummaryRow($sheet, $row, 'SUBTOTAL PEKERJAAN VENDOR', $totalVendor, $styles['subtotal'], $styles['currencyFormat']);
+        $row++;
+
+        return $totalVendor;
+    }
+
+    private function writePerBarangBoronganSection($sheet, int &$row, $regularQcs, array $styles): float
+    {
+        $sheet->mergeCells("A{$row}:E{$row}");
+        $sheet->setCellValue("A{$row}", '   4. GAJI TUKANG BORONGAN');
+        $sheet->getStyle("A{$row}:E{$row}")->applyFromArray($styles['categoryHeader']);
+        $row++;
+
+        $sheet->setCellValue("A{$row}", 'NO');
+        $sheet->mergeCells("B{$row}:D{$row}");
+        $sheet->setCellValue("B{$row}", 'NAMA UPAH BORONGAN');
+        $sheet->setCellValue("E{$row}", 'NOMINAL REAL');
+        $sheet->getStyle("A{$row}:E{$row}")->applyFromArray($styles['tableHeader']);
+        $row++;
+
+        $boronganGroups = $regularQcs->flatMap->pembangunanUnitUpah
+            ->groupBy('nama_upah')
+            ->map(fn($group, $namaUpah) => [
+                'nama_upah' => $namaUpah ?: '-',
+                'nominal' => (float) $group->sum('total_nominal'),
+            ])
+            ->filter(fn($item) => $item['nominal'] > 0)
+            ->values();
+
+        $totalBorongan = 0.0;
+        $noBorongan = 1;
+
+        foreach ($boronganGroups as $item) {
+            $totalBorongan += $item['nominal'];
+
+            $sheet->setCellValue("A{$row}", $noBorongan++);
+            $sheet->mergeCells("B{$row}:D{$row}");
+            $sheet->setCellValue("B{$row}", $item['nama_upah']);
+            $sheet->setCellValue("E{$row}", $item['nominal']);
+
+            $sheet->getStyle("A{$row}:E{$row}")->applyFromArray($styles['borderThin']);
+            $sheet->getStyle("A{$row}:E{$row}")->getFill()->applyFromArray($styles['bodyFill']);
+            $sheet->getStyle("A{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $sheet->getStyle("B{$row}:D{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
+            $sheet->getStyle("E{$row}")->getNumberFormat()->setFormatCode($styles['currencyFormat']);
+            $sheet->getStyle("E{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+            $row++;
+        }
+
+        if ($boronganGroups->isEmpty()) {
+            $sheet->mergeCells("A{$row}:E{$row}");
+            $sheet->setCellValue("A{$row}", 'Tidak ada data gaji tukang borongan.');
+            $sheet->getStyle("A{$row}:E{$row}")->applyFromArray($styles['borderThin'])->getFont()->setItalic(true);
+            $sheet->getStyle("A{$row}:E{$row}")->getFill()->applyFromArray($styles['bodyFill']);
+            $sheet->getStyle("A{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $row++;
+        }
+
+        $this->writeSummaryRow($sheet, $row, 'SUBTOTAL GAJI TUKANG BORONGAN', $totalBorongan, $styles['subtotal'], $styles['currencyFormat']);
+        $row++;
+
+        return $totalBorongan;
+    }
+
+    private function writePerBarangUpahHarianSection($sheet, int &$row, string $sectionTitle, $upahHarianList, string $subtotalLabel, string $emptyMessage, array $styles): float
+    {
+        $sheet->mergeCells("A{$row}:E{$row}");
+        $sheet->setCellValue("A{$row}", $sectionTitle);
+        $sheet->getStyle("A{$row}:E{$row}")->applyFromArray($styles['categoryHeader']);
+        $row++;
+
+        $sheet->setCellValue("A{$row}", 'NO');
+        $sheet->setCellValue("B{$row}", 'Nomor Upah Harian');
+        $sheet->setCellValue("C{$row}", 'Periode');
+        $sheet->setCellValue("D{$row}", 'Nominal Upah');
+        $sheet->setCellValue("E{$row}", 'HARGA REAL');
+        $sheet->getStyle("A{$row}:E{$row}")->applyFromArray($styles['tableHeader']);
+        $row++;
+
+        $groupedUpahHarian = $upahHarianList->groupBy(function ($item) {
+            return $item->alokasi->detail->pengajuan->id ?? ('item_' . $item->id);
+        });
+
+        $totalUpahHarian = 0.0;
+        $noUpahHarian = 1;
+
+        foreach ($groupedUpahHarian as $group) {
+            $first = $group->first();
+            $pengajuan = $first->alokasi->detail->pengajuan ?? null;
+
+            $noPengajuan = $pengajuan->nomor_upah_harian ?? '-';
+            $tglMulai = $pengajuan && $pengajuan->tanggal_mulai
+                ? $pengajuan->tanggal_mulai->format('d M Y')
+                : ($first->tanggal ? \Carbon\Carbon::parse($first->tanggal)->format('d M Y') : '-');
+            $tglSelesai = $pengajuan && $pengajuan->tanggal_selesai
+                ? $pengajuan->tanggal_selesai->format('d M Y')
+                : ($first->tanggal ? \Carbon\Carbon::parse($first->tanggal)->format('d M Y') : '-');
+            $periodeText = ($tglMulai === $tglSelesai) ? $tglMulai : "{$tglMulai} s/d {$tglSelesai}";
+
+            $sumNominal = (float) $group->sum('nominal');
+            $totalUpahHarian += $sumNominal;
+
+            $sheet->setCellValue("A{$row}", $noUpahHarian++);
+            $sheet->setCellValue("B{$row}", $noPengajuan);
+            $sheet->setCellValue("C{$row}", $periodeText);
+            $sheet->setCellValue("D{$row}", $sumNominal);
+            $sheet->setCellValue("E{$row}", $sumNominal);
+
+            $sheet->getStyle("A{$row}:E{$row}")->applyFromArray($styles['borderThin']);
+            $sheet->getStyle("A{$row}:E{$row}")->getFill()->applyFromArray($styles['bodyFill']);
+            $sheet->getStyle("A{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $sheet->getStyle("B{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
+            $sheet->getStyle("C{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $sheet->getStyle("D{$row}:E{$row}")->getNumberFormat()->setFormatCode($styles['currencyFormat']);
+            $sheet->getStyle("D{$row}:E{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+            $row++;
+        }
+
+        if ($groupedUpahHarian->isEmpty()) {
+            $sheet->mergeCells("A{$row}:E{$row}");
+            $sheet->setCellValue("A{$row}", $emptyMessage);
+            $sheet->getStyle("A{$row}:E{$row}")->applyFromArray($styles['borderThin'])->getFont()->setItalic(true);
+            $sheet->getStyle("A{$row}:E{$row}")->getFill()->applyFromArray($styles['bodyFill']);
+            $sheet->getStyle("A{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $row++;
+        }
+
+        $this->writeSummaryRow($sheet, $row, $subtotalLabel, $totalUpahHarian, $styles['subtotal'], $styles['currencyFormat']);
+        $row++;
+
+        return $totalUpahHarian;
+    }
+
+    private function writeSummaryRow($sheet, int &$row, string $label, float $amount, array $style, string $currencyFormat, ?int $rowHeight = null): void
+    {
+        $sheet->mergeCells("A{$row}:D{$row}");
+        $sheet->setCellValue("A{$row}", $label);
+        $sheet->setCellValue("E{$row}", $amount);
+        $sheet->getStyle("A{$row}:E{$row}")->applyFromArray($style);
+        $sheet->getStyle("A{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+        $sheet->getStyle("E{$row}")->getNumberFormat()->setFormatCode($currencyFormat);
+        $sheet->getStyle("E{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+        if ($rowHeight !== null) {
+            $sheet->getRowDimension($row)->setRowHeight($rowHeight);
+        }
+        $row++;
+    }
+
 
 
     public function exportLaporanTerminProyek(string $id)

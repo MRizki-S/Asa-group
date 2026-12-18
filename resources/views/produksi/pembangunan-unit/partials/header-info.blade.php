@@ -173,13 +173,36 @@
                     @endcan
                 @endif
 
-                {{-- Laporan Termin Button --}}
+                {{-- Laporan Termin Dropdown --}}
                 @can('produksi.properti.pembangunan-unit.termin')
-                <a href="{{ route('produksi.pembangunanUnit.laporanTermin.export', $data->id) }}"
-                    class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 text-xs font-bold rounded-xl border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition shadow-sm whitespace-nowrap">
-                    <i class="fa-solid fa-file-invoice-dollar text-purple-500"></i>
-                    <span>Laporan Termin</span>
-                </a>
+                <div class="relative" x-data="{ openTerminDD: false }">
+                    <button type="button" @click="openTerminDD = !openTerminDD"
+                        class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 text-xs font-bold rounded-xl border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition shadow-sm whitespace-nowrap">
+                        <i class="fa-solid fa-file-invoice-dollar text-purple-500"></i>
+                        <span>Laporan Termin</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"
+                            class="w-3.5 h-3.5 text-gray-400 transition-transform duration-200" :class="openTerminDD ? 'text-purple-500 scale-110' : ''">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 15 12 18.75 15.75 15m-7.5-6L12 5.25 15.75 9" />
+                        </svg>
+                    </button>
+                    <div x-show="openTerminDD" @click.away="openTerminDD = false" x-transition x-cloak
+                        class="absolute right-0 mt-2 w-60 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-xl z-50 overflow-hidden">
+                        <div class="p-1.5 space-y-1">
+                            <a href="{{ route('produksi.pembangunanUnit.laporanTermin.export', $data->id) }}"
+                                @click="openTerminDD = false"
+                                class="flex items-center gap-2.5 w-full text-left px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-200 rounded-lg hover:bg-purple-50 hover:text-purple-700 dark:hover:bg-purple-900/20 dark:hover:text-purple-300 transition">
+                                <i class="fa-solid fa-list-check text-purple-500 w-4 text-center"></i>
+                                <span>Laporan Termin QC</span>
+                            </a>
+                            <a href="{{ route('produksi.pembangunanUnit.laporanTerminPerBarang.export', $data->id) }}"
+                                @click="openTerminDD = false"
+                                class="flex items-center gap-2.5 w-full text-left px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-200 rounded-lg hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-emerald-900/20 dark:hover:text-emerald-300 transition">
+                                <i class="fa-solid fa-boxes-stacked text-emerald-500 w-4 text-center"></i>
+                                <span>Laporan Termin Per Barang</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
                 @endcan
             </div>
         </div>
