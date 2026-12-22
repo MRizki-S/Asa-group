@@ -184,6 +184,7 @@
                         </button>
                     </div>
 
+                    @can('keuangan.neraca-saldo.export')
                     {{-- EXPORT --}}
                     <div class="hidden lg:block w-px h-10 bg-gray-200 dark:bg-gray-700 mx-2"></div>
 
@@ -208,7 +209,7 @@
                             x-transition:enter-end="transform opacity-100 scale-100"
                             class="absolute right-0 z-20 mt-2 w-48 origin-top-right bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-xl ring-1 ring-black ring-opacity-5 focus:outline-none">
                             <div class="p-1">
-                                <a href="{{ route('keuangan.neracaSaldo.exportPdf', request()->all()) }}"
+                                <a href="{{ route('keuangan.neracaSaldo.exportPdf', request()->all()) }}" target="_blank"
                                     class="flex items-center w-full px-4 py-3 text-sm text-gray-700 dark:text-gray-300 hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-600 dark:hover:text-red-400 rounded-lg transition-colors group">
                                     <svg class="w-5 h-5 me-3 text-gray-400 group-hover:text-red-500" fill="currentColor"
                                         viewBox="0 0 20 20">
@@ -234,6 +235,7 @@
                             </div>
                         </div>
                     </div>
+                    @endcan
 
                 </div>
             </form>
@@ -242,24 +244,17 @@
             <div class="space-y-6">
                 <div class="bg-white dark:bg-gray-900 p-5 rounded-xl border border-gray-200 dark:border-gray-700">
 
-                    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                    <div class="space-y-3">
                         <div>
-                            <h2 class="text-xl font-semibold text-gray-800 dark:text-white">
+                            <h2 class="text-xl font-bold text-gray-800 dark:text-white">
                                 Neraca Saldo - {{ $ubsName }}
                             </h2>
 
                             @if($labelPeriode)
-                            <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                                Periode:
-                                <span class="font-medium text-gray-700 dark:text-gray-300">
-                                    {{ $labelPeriode }}
-                                </span>
-                                <br>
-                                <span>
-                                    {{ \Carbon\Carbon::parse($tanggalMulai)->format('d M Y') }}
-                                    -
-                                    {{ \Carbon\Carbon::parse($tanggalSelesai)->format('d M Y') }}
-                                </span>
+                            <p class="text-sm text-gray-500 dark:text-gray-400 mt-1 flex flex-wrap items-center gap-2">
+                                <span>Periode: <strong class="font-semibold text-gray-700 dark:text-gray-300">{{ $labelPeriode }}</strong></span>
+                                <span class="text-gray-300 dark:text-gray-600">•</span>
+                                <span>{{ \Carbon\Carbon::parse($tanggalMulai)->translatedFormat('d M Y') }} s/d {{ \Carbon\Carbon::parse($tanggalSelesai)->translatedFormat('d M Y') }}</span>
                             </p>
                             @else
                             <p class="text-sm text-gray-400 mt-1">
@@ -268,21 +263,15 @@
                             @endif
                         </div>
 
-                        {{-- INFO CARD --}}
-                        <div class="md:max-w-md bg-blue-50/50 dark:bg-blue-900/10 border border-blue-100 dark:border-blue-800/30 p-4 rounded-xl flex gap-3 shadow-sm">
-                            <div class="shrink-0 text-blue-500">
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                </svg>
-                            </div>
-                            <div class="space-y-1">
-                                <p class="text-xs font-bold text-blue-800 dark:text-blue-300 uppercase tracking-wider">Informasi Laporan</p>
-                                <p class="text-[11px] leading-relaxed text-blue-700 dark:text-blue-400">
-                                    • Tampilan <span class="font-semibold text-blue-900 dark:text-white underline">Web & PDF</span> hanya menyajikan hasil akhir saldo (akumulasi Mutasi Jurnal Umum + Jurnal Penyesuaian).
-                                </p>
-                                <p class="text-[11px] leading-relaxed text-blue-700 dark:text-blue-400">
-                                    • Detail rincian (NS Awal, Penyesuaian, NS Akhir) tersedia lengkap pada <span class="font-semibold text-blue-900 dark:text-white underline">Export Excel</span> dalam format Neraca Lajur.
-                                </p>
+                        {{-- Catatan Informasi Laporan di bawah Judul Neraca Saldo --}}
+                        <div class="flex items-start gap-2.5 p-3 rounded-lg bg-blue-50/60 dark:bg-blue-900/15 border border-blue-100 dark:border-blue-800/30 text-blue-800 dark:text-blue-300 text-xs">
+                            <svg class="w-4 h-4 text-blue-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3 text-[11px] leading-relaxed">
+                                <span>• <strong>Tampilan Web & PDF</strong> menyajikan hasil akhir saldo (akumulasi Mutasi Jurnal Umum + Jurnal Penyesuaian).</span>
+                                <span class="hidden sm:inline text-blue-300 dark:text-blue-700">•</span>
+                                <span>• Detail lengkap (NS Awal, Penyesuaian, NS Akhir) tersedia pada <strong>Export Excel</strong> dalam format Neraca Lajur.</span>
                             </div>
                         </div>
                     </div>

@@ -11,14 +11,43 @@
 
         {{-- Alert Error --}}
         @if ($errors->any())
-            <div class="flex p-4 mb-4 text-sm text-red-800 rounded-lg bg-red-50 dark:bg-gray-800 dark:text-red-400"
-                role="alert">
-                <ul class="list-disc list-inside text-xs">
-                    @foreach ($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
-            </div>
+            <script>
+                document.addEventListener('DOMContentLoaded', function() {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Terjadi Kesalahan',
+                        html: `<ul class="text-left list-disc list-inside text-sm">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>`,
+                        showConfirmButton: true
+                    });
+                });
+            </script>
+        @endif
+
+        @if (session('error'))
+            <script>
+                document.addEventListener('DOMContentLoaded', function() {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Akses Dibatasi',
+                        text: "{{ session('error') }}",
+                        showConfirmButton: true
+                    });
+                });
+            </script>
+        @endif
+
+        @if (session('success'))
+            <script>
+                document.addEventListener('DOMContentLoaded', function() {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Berhasil',
+                        text: "{{ session('success') }}",
+                        showConfirmButton: false,
+                        timer: 2000
+                    });
+                });
+            </script>
         @endif
 
         <div class="space-y-5 sm:space-y-6">
@@ -26,18 +55,19 @@
                 class="rounded-2xl border border-gray-200 px-5 py-4 sm:px-6 sm:py-5 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
                 <div class="mb-4 flex items-center justify-between">
                     <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Daftar Penilaian Periode
-                        {{ $bulanFilter }}/{{ $tahunFilter }}</h3>
+                        {{ $bulanFilter ?: 'Semua Bulan' }}/{{ $tahunFilter }}</h3>
                     <div class="flex items-center gap-2">
                         @can('kpi.kpi-user.export')
                             <button type="button" id="btnExportModal"
                                 class="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-green-700 bg-green-100 rounded-lg hover:bg-green-200 transition shadow-sm">
-                                Export Excel
+                                Export
                             </button>
                         @endcan
                         @can('kpi.kpi-user.create')
                             <a href="{{ route('kpi.user.create') }}"
                                 class="inline-block px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition shadow-sm">
-                                + Penilaian Baru
+                                +
+                                Penilaian
                             </a>
                         @endcan
                     </div>
@@ -70,6 +100,18 @@
                         @endfor
                     </select>
 
+                    <select name="devisi"
+                        class="flex-1 min-w-[130px] max-w-[200px] bg-gray-50 border border-gray-200 text-sm rounded-lg py-2 pl-3 pr-8
+               dark:bg-gray-800 dark:border-gray-700 text-gray-700 dark:text-white outline-none
+               focus:ring-1 focus:ring-blue-500 appearance-none cursor-pointer">
+                        <option value="">Semua Devisi</option>
+                        @foreach ($devisis as $devisi)
+                            <option value="{{ $devisi->id }}" {{ request('devisi') == $devisi->id ? 'selected' : '' }}>
+                                {{ strtoupper($devisi->nama_devisi) }}
+                            </option>
+                        @endforeach
+                    </select>
+
                     <select name="role"
                         class="flex-1 min-w-[130px] max-w-[200px] bg-gray-50 border border-gray-200 text-sm rounded-lg py-2 pl-3 pr-8
                dark:bg-gray-800 dark:border-gray-700 text-gray-700 dark:text-white outline-none
@@ -83,18 +125,24 @@
                     </select>
 
                     <select name="status"
-                        class="flex-1 min-w-[130px] max-w-[160px] bg-gray-50 border border-gray-200 text-sm rounded-lg py-2 pl-3 pr-8
+                        class="flex-1 min-w-[130px] max-w-[180px] bg-gray-50 border border-gray-200 text-sm rounded-lg py-2 pl-3 pr-8
                dark:bg-gray-800 dark:border-gray-700 text-gray-700 dark:text-white outline-none
                focus:ring-1 focus:ring-blue-500 appearance-none cursor-pointer">
-                        <option value="">Semua Status</option>
-                        <option value="draft" {{ request('status') == 'draft' ? 'selected' : '' }}>DRAFT</option>
+                        <option value="">{{ $isManagerReviewer ? 'Semua Status (Review & Final)' : 'Semua Status' }}</option>
+                        @if (!$isManagerReviewer)
+                            <option value="draft" {{ request('status') == 'draft' ? 'selected' : '' }}>DRAFT</option>
+                        @endif
+                        <option value="menunggu_review" {{ request('status') == 'menunggu_review' ? 'selected' : '' }}>MENUNGGU REVIEW</option>
+                        @if (!$isManagerReviewer)
+                            <option value="revisi" {{ request('status') == 'revisi' ? 'selected' : '' }}>REVISI</option>
+                        @endif
                         <option value="final" {{ request('status') == 'final' ? 'selected' : '' }}>FINAL</option>
                     </select>
 
                     <div class="flex gap-2 flex-shrink-0">
                         <button type="submit"
                             class="px-4 py-2 text-sm text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition shadow-sm font-medium whitespace-nowrap">
-                            Cari
+                            Terapkan
                         </button>
                         <a href="{{ route('kpi.user.index') }}"
                             class="px-4 py-2 text-sm bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg
@@ -104,54 +152,89 @@
                     </div>
                 </form>
 
-                <div class="overflow-x-auto">
-                    <table id="table-user-kpi" class="min-w-full">
+                <div class="max-w-full overflow-x-auto custom-scrollbar">
+                    <table id="table-user-kpi" class="min-w-full" style="min-width: 900px;">
                         <thead>
                             <tr class="text-left border-b border-gray-200 dark:border-gray-800">
-                                <th class="py-3 px-4 font-medium text-sm text-gray-700 dark:text-gray-400">Nama Karyawan
-                                </th>
-                                <th class="py-3 px-4 font-medium text-sm text-gray-700 dark:text-gray-400">Jabatan (Role)
-                                </th>
-                                <th class="py-3 px-4 font-medium text-sm text-gray-700 dark:text-gray-400 text-center">Total
-                                    Nilai</th>
-                                <th class="py-3 px-4 font-medium text-sm text-gray-700 dark:text-gray-400 text-center">
-                                    Status</th>
+                                <th class="py-3 px-4 font-medium text-sm text-gray-700 dark:text-gray-400">Karyawan</th>
+                                <th class="py-3 px-4 font-medium text-sm text-gray-700 dark:text-gray-400">Jabatan (Role)</th>
+                                <th class="py-3 px-4 font-medium text-sm text-gray-700 dark:text-gray-400">Devisi</th>
+                                <th class="py-3 px-4 font-medium text-sm text-gray-700 dark:text-gray-400 text-center">Total Nilai</th>
+                                <th class="py-3 px-4 font-medium text-sm text-gray-700 dark:text-gray-400 text-center">Status</th>
 
-                                @canany(['kpi.kpi-user.update', 'kpi.kpi-user.delete', 'kpi.kpi-user.detail'])
-                                    <th class="py-3 px-4 font-medium text-sm text-gray-700 dark:text-gray-400 text-center">Aksi
-                                    </th>
+                                @canany(['kpi.kpi-user.update', 'kpi.kpi-user.delete', 'kpi.kpi-user.detail', 'kpi.kpi-user.review'])
+                                    <th class="py-3 px-4 font-medium text-sm text-gray-700 dark:text-gray-400 text-center">Aksi</th>
                                 @endcanany
                             </tr>
                         </thead>
                         <tbody>
                             @foreach ($allKpiUser as $item)
                                 <tr class="hover:bg-gray-50 dark:hover:bg-white/[0.02] border-b dark:border-gray-800">
-                                    <td class="py-4 px-4 text-sm font-medium text-gray-800 dark:text-white">
-                                        {{ $item->user->nama_lengkap }}
+                                    <td class="py-4 px-4 text-sm">
+                                        <div class="font-medium text-gray-800 dark:text-white">
+                                            {{ $item->karyawan->nama }}
+                                        </div>
+                                        <div class="text-[11px] text-gray-500 dark:text-gray-400">
+                                            {{ $item->karyawan->no_hp ?? '-' }}
+                                        </div>
                                     </td>
                                     <td class="py-4 px-4 text-sm">
                                         <span
                                             class="px-2 py-1 bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 rounded text-xs font-medium">
-                                            {{ $item->user->getRoleNames()->implode(', ') }}
+                                            {{ $item->karyawan->role?->name ?? '-' }}
                                         </span>
                                     </td>
-                                    <td class="py-4 px-4 text-sm text-center">
-                                        <p>{{ (float) $item->total_nilai }}</p>
+                                    <td class="py-4 px-4 text-sm text-gray-800 dark:text-white">
+                                        {{ $item->karyawan->role?->devisi?->nama_devisi ?? '-' }}
                                     </td>
                                     <td class="py-4 px-4 text-sm text-center">
-                                        <span
-                                            class="{{ $item->status == 'draft' ? 'text-yellow-600' : 'text-green-600' }} font-bold text-xs uppercase tracking-wider">
-                                            {{ $item->status }}
-                                        </span>
+                                        <p>{{ round((float) $item->total_nilai) }}</p>
                                     </td>
-                                    @canany(['kpi.kpi-user.update', 'kpi.kpi-user.delete', 'kpi.kpi-user.detail'])
+                                    <td class="py-4 px-4 text-sm text-center">
+                                        @if ($item->status == 'draft')
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300">
+                                                Draft
+                                            </span>
+                                        @elseif ($item->status == 'menunggu_review')
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">
+                                                Menunggu Review
+                                            </span>
+                                        @elseif ($item->status == 'revisi')
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300">
+                                                Revisi
+                                            </span>
+                                        @elseif ($item->status == 'final')
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300">
+                                                Final
+                                            </span>
+                                        @endif
+                                    </td>
+                                    @canany(['kpi.kpi-user.update', 'kpi.kpi-user.delete', 'kpi.kpi-user.detail', 'kpi.kpi-user.review'])
                                         <td class="py-4 px-4 text-center">
                                             <div class="flex items-center justify-center gap-2">
-                                                @if ($item->status == 'draft')
+                                                {{-- Status DRAFT / REVISI: Admin/Staff dapat Edit --}}
+                                                @if ($item->status == 'draft' || $item->status == 'revisi')
                                                     @can('kpi.kpi-user.update')
                                                         <a href="{{ route('kpi.user.edit', $item->id) }}"
                                                             class="px-2.5 py-1.5 text-xs font-medium text-yellow-700 bg-yellow-100 rounded-md hover:bg-yellow-200 transition">Edit</a>
+                                                    @else
+                                                        @can('kpi.kpi-user.detail')
+                                                            <a href="{{ route('kpi.user.show', $item->id) }}"
+                                                                class="px-2.5 py-1.5 text-xs font-medium text-blue-700 bg-blue-100 rounded-md hover:bg-blue-200 transition">Detail</a>
+                                                        @endcan
                                                     @endcan
+                                                {{-- Status MENUNGGU_REVIEW: Manager Review, lainnya Detail --}}
+                                                @elseif ($item->status == 'menunggu_review')
+                                                    @can('kpi.kpi-user.review')
+                                                        <a href="{{ route('kpi.user.edit', $item->id) }}"
+                                                            class="px-2.5 py-1.5 text-xs font-semibold text-white bg-indigo-600 rounded-md hover:bg-indigo-700 transition shadow-sm">Review</a>
+                                                    @else
+                                                        @can('kpi.kpi-user.detail')
+                                                            <a href="{{ route('kpi.user.show', $item->id) }}"
+                                                                class="px-2.5 py-1.5 text-xs font-medium text-blue-700 bg-blue-100 rounded-md hover:bg-blue-200 transition">Detail</a>
+                                                        @endcan
+                                                    @endcan
+                                                {{-- Status FINAL: Detail --}}
                                                 @else
                                                     @can('kpi.kpi-user.detail')
                                                         <a href="{{ route('kpi.user.show', $item->id) }}"
@@ -160,12 +243,14 @@
                                                 @endif
 
                                                 @can('kpi.kpi-user.delete')
-                                                    <form action="{{ route('kpi.user.destroy', $item->id) }}" method="POST"
-                                                        class="delete-form inline">
-                                                        @csrf @method('DELETE')
-                                                        <button type="button"
-                                                            class="delete-btn px-3 py-1 text-xs text-white bg-red-600 rounded hover:bg-red-700 transition">Hapus</button>
-                                                    </form>
+                                                    @if ($item->status !== 'final')
+                                                        <form action="{{ route('kpi.user.destroy', $item->id) }}" method="POST"
+                                                            class="delete-form inline">
+                                                            @csrf @method('DELETE')
+                                                            <button type="button"
+                                                                class="delete-btn px-3 py-1 text-xs text-white bg-red-600 rounded hover:bg-red-700 transition">Hapus</button>
+                                                        </form>
+                                                    @endif
                                                 @endcan
                                             </div>
                                         </td>
@@ -179,14 +264,14 @@
         </div>
     </div>
 
-    <div id="modalExport" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+    <div id="modalExport" class="fixed inset-0 z-[99999] hidden items-center justify-center bg-black/50 p-4">
         <div class="bg-white dark:bg-gray-900 rounded-2xl shadow-xl w-full max-w-md">
 
             <div class="flex items-center justify-between px-5 py-4 border-b border-gray-200 dark:border-gray-700">
                 <div>
                     <h4 class="text-base font-semibold text-gray-800 dark:text-white">Export Excel KPI</h4>
                     <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                        Periode: {{ date('F', mktime(0, 0, 0, $bulanFilter, 1)) }} {{ $tahunFilter }}
+                        Periode: {{ $bulanFilter ? date('F', mktime(0, 0, 0, (int)$bulanFilter, 1)) : 'Semua Bulan' }} {{ $tahunFilter }}
                     </p>
                 </div>
                 <button type="button" id="btnCloseModal"
@@ -219,18 +304,18 @@
                                 checked>
                             <div class="flex-1 min-w-0">
                                 <p class="text-sm font-medium text-gray-800 dark:text-white truncate">
-                                    {{ $item->user->nama_lengkap }}
+                                    {{ $item->karyawan->nama }}
                                 </p>
                                 <p class="text-xs text-gray-500 dark:text-gray-400 truncate">
-                                    {{ $item->user->getRoleNames()->implode(', ') }}
+                                    {{ $item->karyawan->role?->name ?? '-' }}
                                     <span
-                                        class="ml-1.5 {{ $item->status == 'draft' ? 'text-yellow-600' : 'text-green-600' }} font-medium uppercase">
-                                        · {{ $item->status }}
+                                        class="ml-1.5 text-green-600 font-semibold uppercase">
+                                        · FINAL
                                     </span>
                                 </p>
                             </div>
                             <span class="text-xs font-semibold text-gray-600 dark:text-gray-400 shrink-0">
-                                {{ number_format((float) $item->total_nilai, 2) }}
+                                {{ round((float) $item->total_nilai) }}
                             </span>
                         </label>
                     @endif
@@ -260,14 +345,21 @@
     </form>
 
     <script>
-        $(document).ready(function() {
+        document.addEventListener('DOMContentLoaded', function() {
             const tableElement = document.getElementById("table-user-kpi");
             if (tableElement) {
                 new simpleDatatables.DataTable(tableElement, {
                     searchable: true,
                     sortable: true,
                     fixedHeight: false,
-                    perPage: 10
+                    perPage: 10,
+                    labels: {
+                        placeholder: "Cari...",
+                        searchTitle: "Cari di dalam tabel",
+                        perPage: "data per halaman",
+                        noRows: "Tidak ada data ditemukan",
+                        info: "Menampilkan {start} sampai {end} dari {rows} data",
+                    }
                 });
             }
         });

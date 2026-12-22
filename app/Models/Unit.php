@@ -21,6 +21,7 @@ class Unit extends Model
         'nominal_kelebihan',
         'tahap_kualifikasi_id',
         'status_unit',
+        'status_pembangunan',
         'harga_final',
         'harga_jual',
     ];
@@ -66,5 +67,14 @@ class Unit extends Model
     public function customerBooking()
     {
         return $this->hasOne(CustomerBooking::class);
+    }
+
+    // Produksi
+    public function pengajuanPembangunanUnit(){
+        return $this->hasMany(PengajuanPembangunanUnit::class);
+    }
+
+    public function pembangunanUnit(){
+        return $this->hasMany(PembangunanUnit::class);
     }
 }

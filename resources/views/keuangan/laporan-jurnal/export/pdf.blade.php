@@ -129,6 +129,11 @@
             @else
                 Periode: {{ $periodeAktif?->nama_periode }}
             @endif
+            @if(isset($jenis_jurnal) && $jenis_jurnal !== 'all')
+                &nbsp;|&nbsp;
+                <strong>Jenis:</strong> 
+                {{ $jenis_jurnal === 'umum' ? 'Jurnal Umum (JU)' : ($jenis_jurnal === 'penyesuaian' ? 'Jurnal Penyesuaian (JP)' : 'Saldo Awal (SA)') }}
+            @endif
         </div>
     </div>
 
@@ -215,7 +220,7 @@
     </table>
 
     <div class="page-footer">
-        Dicetak pada: {{ now()->format('d/m/Y H:i') }}
+        Dicetak pada: {{ now()->translatedFormat('d F Y H:i:s') }} | ABM GROUP Reporting System
     </div>
 
 </body>

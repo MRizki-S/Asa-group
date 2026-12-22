@@ -7,7 +7,7 @@ use App\Models\KpiKomponen;
 use App\Models\KpiTask;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Spatie\Permission\Models\Role;
+use App\Models\Role;
 
 class KpiKomponenController extends Controller
 {
@@ -26,7 +26,7 @@ class KpiKomponenController extends Controller
         }
 
         $allKpi = $query->get();
-        $allRoles = Role::all();
+        $allRoles = Role::orderBy('name', 'asc')->get();
         $roleFilter = $request->query('roleFil');
 
         return view('kpi.master-kpi.index', [
@@ -42,8 +42,8 @@ class KpiKomponenController extends Controller
      */
     public function create()
     {
-        $allRoles = Role::all();
-        $tipePerhitungan = ['KEPATUHAN', 'DEVIASI_BUDGET', 'SELISIH_STOK', 'KONDISI_LANGSUNG', 'AKKUMULASI_NILAI'];
+        $allRoles = Role::orderBy('name', 'asc')->get();
+        $tipePerhitungan = ['PROPORSIONAL', 'KEPATUHAN', 'DEVIASI_BUDGET'];
 
         return view('kpi.master-kpi.create', [
             'allRoles' => $allRoles,
@@ -60,7 +60,7 @@ class KpiKomponenController extends Controller
         $request->validate([
             'role_id' => 'required|exists:roles,id',
             'nama_komponen' => 'required|string|max:255',
-            'tipe_perhitungan' => 'required|in:KEPATUHAN,DEVIASI_BUDGET,SELISIH_STOK,KONDISI_LANGSUNG,AKKUMULASI_NILAI',
+            'tipe_perhitungan' => 'required|in:PROPORSIONAL,KEPATUHAN,DEVIASI_BUDGET',
             'label_total' => 'required|string',
             'label_tercapai' => 'required|string',
             'label_tidak_tercapai' => 'required|string',
@@ -111,8 +111,8 @@ class KpiKomponenController extends Controller
         // Mengambil data komponen beserta relasi tasks-nya
         $komponen = KpiKomponen::with('tasks')->findOrFail($id);
 
-        $allRoles = Role::all();
-        $tipePerhitungan = ['KEPATUHAN', 'DEVIASI_BUDGET', 'SELISIH_STOK', 'KONDISI_LANGSUNG', 'AKKUMULASI_NILAI'];
+        $allRoles = Role::orderBy('name', 'asc')->get();
+        $tipePerhitungan = ['PROPORSIONAL', 'KEPATUHAN', 'DEVIASI_BUDGET'];
 
         return view('kpi.master-kpi.edit', [
             'komponen' => $komponen,

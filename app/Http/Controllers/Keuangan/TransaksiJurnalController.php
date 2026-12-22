@@ -144,6 +144,20 @@ class TransaksiJurnalController extends Controller
             ])->withInput();
         }
 
+        // Validasi Tanggal Jurnal vs Rentang Periode Keuangan Terpilih
+        $periode = PeriodeKeuangan::find($request->periode_id);
+        if ($periode) {
+            $tglJurnal = Carbon::parse($request->tanggal_jurnal)->startOfDay();
+            $tglMulai = Carbon::parse($periode->tanggal_mulai)->startOfDay();
+            $tglSelesai = Carbon::parse($periode->tanggal_selesai)->endOfDay();
+
+            if ($tglJurnal->lt($tglMulai) || $tglJurnal->gt($tglSelesai)) {
+                return back()->withErrors([
+                    'tanggal_jurnal' => 'Tanggal jurnal (' . $tglJurnal->translatedFormat('d M Y') . ') harus berada di dalam rentang periode ' . $periode->nama_periode . ' (' . $tglMulai->translatedFormat('d M Y') . ' s/d ' . $tglSelesai->translatedFormat('d M Y') . ').'
+                ])->withInput();
+            }
+        }
+
         DB::beginTransaction();
 
         try {
@@ -281,6 +295,20 @@ class TransaksiJurnalController extends Controller
             ])->withInput();
         }
 
+        // Validasi Tanggal Jurnal vs Rentang Periode Keuangan Terpilih
+        $periode = PeriodeKeuangan::find($request->periode_id);
+        if ($periode) {
+            $tglJurnal = Carbon::parse($request->tanggal_jurnal)->startOfDay();
+            $tglMulai = Carbon::parse($periode->tanggal_mulai)->startOfDay();
+            $tglSelesai = Carbon::parse($periode->tanggal_selesai)->endOfDay();
+
+            if ($tglJurnal->lt($tglMulai) || $tglJurnal->gt($tglSelesai)) {
+                return back()->withErrors([
+                    'tanggal_jurnal' => 'Tanggal jurnal (' . $tglJurnal->translatedFormat('d M Y') . ') harus berada di dalam rentang periode ' . $periode->nama_periode . ' (' . $tglMulai->translatedFormat('d M Y') . ' s/d ' . $tglSelesai->translatedFormat('d M Y') . ').'
+                ])->withInput();
+            }
+        }
+
         DB::beginTransaction();
 
         try {
@@ -322,11 +350,21 @@ class TransaksiJurnalController extends Controller
         }
     }
 
-    // delete transkasi jurnal 
+    // delete transaksi jurnal 
     public function destroy($id)
     {
-        $jurnal = Jurnal::findOrFail($id);
-        $jurnal->delete();
-        return redirect()->route('keuangan.laporanJurnal.index')->with('success', 'Transaksi Jurnal berhasil dihapus.');
+        DB::beginTransaction();
+        try {
+            $jurnal = Jurnal::findOrFail($id);
+            $jurnal->details()->delete();
+            $jurnal->delete();
+            DB::commit();
+
+            return redirect()->route('keuangan.laporanJurnal.index')->with('success', 'Transaksi Jurnal berhasil dihapus.');
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            report($e);
+            return back()->with('error', 'Terjadi kesalahan saat menghapus transaksi jurnal.');
+        }
     }
 }

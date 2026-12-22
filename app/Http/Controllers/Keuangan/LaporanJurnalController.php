@@ -35,8 +35,14 @@ class LaporanJurnalController extends Controller
             return [collect(), 0, 0, null];
         }
 
+        $jenisJurnal = $request->input('jenis_jurnal', 'all');
+
         $jurnals = Jurnal::posted()
-            ->whereIn('jenis_jurnal', ['umum', 'penyesuaian'])
+            ->when($jenisJurnal && $jenisJurnal !== 'all', function ($q) use ($jenisJurnal) {
+                $q->where('jenis_jurnal', $jenisJurnal);
+            }, function ($q) {
+                $q->whereIn('jenis_jurnal', ['umum', 'penyesuaian', 'saldo_awal']);
+            })
             // Gunakan periode_id hanya jika tidak sedang searching range tanggal
             ->when(!$tanggalStart && !$tanggalEnd && $periodeAktif, function ($q) use ($periodeAktif) {
                 $q->where('periode_id', $periodeAktif->id);
@@ -76,8 +82,8 @@ class LaporanJurnalController extends Controller
                     'jenis_jurnal' => $jurnal->jenis_jurnal,
                     'tanggal' => $jurnal->tanggal,
                     'ubs_abbr' => $jurnal->ubs ? $jurnal->ubs->kode_ubs : 'HUB',
-                    'kode_akun' => $detail->akun->kode_akun,
-                    'nama_akun' => $detail->akun->nama_akun,
+                    'kode_akun' => $detail->akun ? $detail->akun->kode_akun : '-',
+                    'nama_akun' => $detail->akun ? $detail->akun->nama_akun : '-',
                     'debit' => $detail->debit,
                     'kredit' => $detail->kredit,
                     'keterangan' => $jurnal->keterangan,
@@ -146,6 +152,14 @@ class LaporanJurnalController extends Controller
 
         $isHub = !$request->filled('ubs_id') || $request->ubs_id === 'all';
 
+        $selectedJenisJurnal = $request->input('jenis_jurnal', 'all');
+        $jenisJurnalOptions = [
+            'all'         => 'Semua Jenis Jurnal',
+            'umum'        => 'Jurnal Umum (JU)',
+            'penyesuaian' => 'Jurnal Penyesuaian (JP)',
+            'saldo_awal'  => 'Saldo Awal (SA)',
+        ];
+
         return view('keuangan.laporan-jurnal.index', [
             'breadcrumbs' => [
                 ['label' => 'Laporan Jurnal', 'url' => route('keuangan.laporanJurnal.index')],
@@ -158,6 +172,8 @@ class LaporanJurnalController extends Controller
             'titlePeriode' => $titlePeriode,
             'ubsData' => $ubsData,
             'isHub' => $isHub,
+            'selectedJenisJurnal' => $selectedJenisJurnal,
+            'jenisJurnalOptions' => $jenisJurnalOptions,
         ]);
     }
 
@@ -185,6 +201,9 @@ class LaporanJurnalController extends Controller
 
         // Logika Penamaan File
         $filename = 'Laporan_Jurnal_' . $ubsAbbr;
+        if ($request->filled('jenis_jurnal') && $request->jenis_jurnal !== 'all') {
+            $filename .= '_' . strtoupper($request->jenis_jurnal);
+        }
         if ($request->filled('tanggalStart') && $request->filled('tanggalEnd')) {
             $filename .= '_' . $request->tanggalStart . '_s_d_' . $request->tanggalEnd;
         } elseif ($periodeAktif) {
@@ -220,6 +239,9 @@ class LaporanJurnalController extends Controller
 
         // Logika Penamaan File
         $filename = 'Laporan_Jurnal_' . $ubsAbbr;
+        if ($request->filled('jenis_jurnal') && $request->jenis_jurnal !== 'all') {
+            $filename .= '_' . strtoupper($request->jenis_jurnal);
+        }
         if ($request->filled('tanggalStart') && $request->filled('tanggalEnd')) {
             $filename .= '_' . $request->tanggalStart . '_sd_' . $request->tanggalEnd;
         } elseif ($periodeAktif) {
@@ -236,8 +258,9 @@ class LaporanJurnalController extends Controller
             'tanggalEnd' => $request->tanggalEnd,
             'ubsName' => $ubsName,
             'ubs_id' => $request->ubs_id ?? 'all',
+            'jenis_jurnal' => $request->input('jenis_jurnal', 'all'),
         ])->setPaper('a4', 'portrait');
 
-        return $pdf->download($filename);
+        return $pdf->stream($filename);
     }
 }

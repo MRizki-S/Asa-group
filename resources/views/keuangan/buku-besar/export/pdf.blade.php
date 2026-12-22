@@ -282,7 +282,7 @@
     </table>
 
     <div class="footer">
-        Dicetak pada: {{ now()->format('d/m/Y H:i') }} | Hal: {PAGENO}
+        Dicetak pada: {{ now()->translatedFormat('d F Y H:i:s') }} | ABM GROUP Reporting System
     </div>
 
 </body>

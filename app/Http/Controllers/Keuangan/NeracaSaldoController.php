@@ -52,13 +52,19 @@ class NeracaSaldoController extends Controller
         $ubsId = $request->ubs_id;
 
         foreach ($akuns as $akun) {
-            $normalBalance = $akun->kategori->normal_balance ?? 'D';
+            $normalBalance = strtoupper(substr($akun->kategori->normal_balance ?? 'D', 0, 1)); // 'D' untuk debit, 'K' untuk kredit
 
-            // 1. Saldo Awal (Carry Over dari periode sebelumnya)
+            // 1. Saldo Awal (Carry Over dari periode sebelumnya + Jurnal Saldo Awal periode berjalan)
             $saldoAwalQuery = JurnalDetail::where('akun_id', $akun->id)
-                ->whereHas('jurnal', function ($q) use ($tanggalMulai, $ubsId) {
+                ->whereHas('jurnal', function ($q) use ($tanggalMulai, $tanggalSelesai, $ubsId) {
                     $q->where('status', 'posted')
-                        ->whereDate('tanggal', '<', $tanggalMulai);
+                        ->where(function ($sub) use ($tanggalMulai, $tanggalSelesai) {
+                            $sub->whereDate('tanggal', '<', $tanggalMulai)
+                                ->orWhere(function ($sa) use ($tanggalMulai, $tanggalSelesai) {
+                                    $sa->where('jenis_jurnal', 'saldo_awal')
+                                        ->whereBetween('tanggal', [$tanggalMulai, $tanggalSelesai]);
+                                });
+                        });
                     if ($ubsId && $ubsId !== 'all') {
                         $q->where('ubs_id', $ubsId);
                     }
@@ -298,6 +304,6 @@ class NeracaSaldoController extends Controller
             'ubsName' => $ubsName,
         ])->setPaper('a4', 'portrait');
 
-        return $pdf->download($filename);
+        return $pdf->stream($filename);
     }
 }

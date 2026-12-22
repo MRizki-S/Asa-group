@@ -16,18 +16,29 @@ class KpiExportController extends Controller
 {
     public function exportById($id)
     {
-        $kpi = KpiUser::with(['details', 'user'])->findOrFail($id);
+        $kpi = KpiUser::with(['details', 'karyawan.role.devisi'])->findOrFail($id);
+
+        $user = auth()->user();
+        $isSuperadmin = $user ? $user->hasRole(['Superadmin', 'superadmin']) : false;
+        $isManagerReviewer = !$isSuperadmin && $user && (
+            $user->hasRole(['MANAJER STRATEGI & KEPATUHAN', 'Manager Strategi & Kepatuhan']) || 
+            ($user->can('kpi.kpi-user.review') && !$user->can('kpi.kpi-user.create'))
+        );
+
+        if ($isManagerReviewer && in_array($kpi->status, ['draft', 'revisi'])) {
+            return redirect()->route('kpi.user.index')->with('error', 'Data KPI ini belum diajukan atau sedang direvisi oleh Admin.');
+        }
 
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
-        $sheet->setTitle('KPI ' . substr($kpi->user->nama_lengkap, 0, 20));
+        $sheet->setTitle('KPI ' . substr($kpi->karyawan->nama, 0, 20));
 
         $row = 1;
 
         $headerData = [
-            ['NAMA',    ': ' . $kpi->user->nama_lengkap],
-            ['JABATAN', ': ' . ($kpi->user->getRoleNames()->implode(', ') ?: '-')],
-            ['DIVISI',  ': -'],
+            ['NAMA',    ': ' . $kpi->karyawan->nama],
+            ['JABATAN', ': ' . ($kpi->karyawan->role?->name ?? '-')],
+            ['DIVISI',  ': ' . ($kpi->karyawan->role?->devisi?->nama_devisi ?? '-')],
             ['BULAN',   ': ' . date('F Y', mktime(0, 0, 0, $kpi->bulan, 1, $kpi->tahun))],
         ];
 
@@ -44,7 +55,7 @@ class KpiExportController extends Controller
 
         $row++;
 
-        $headers = ['NO', 'KOMPONEN KPI', 'BOBOT (%)', 'SKOR', 'NILAI AKHIR'];
+        $headers = ['NO', 'KOMPONEN KPI', 'BOBOT KPI', 'SKOR', 'NILAI AKHIR'];
         $cols = ['A', 'B', 'C', 'D', 'E'];
 
         foreach ($headers as $i => $headerText) {
@@ -119,7 +130,7 @@ class KpiExportController extends Controller
             $sheet->getColumnDimension($columnID)->setAutoSize(true);
         }
 
-        $fileName = 'KPI_' . str_replace(' ', '_', $kpi->user->nama_lengkap) . '_' . $kpi->bulan . '_' . $kpi->tahun . '.xlsx';
+        $fileName = 'KPI_' . str_replace(' ', '_', $kpi->karyawan->nama) . '_' . $kpi->bulan . '_' . $kpi->tahun . '.xlsx';
         $writer = new Xlsx($spreadsheet);
 
         return response()->streamDownload(function () use ($writer) {
@@ -140,9 +151,26 @@ class KpiExportController extends Controller
             'tahun'     => 'nullable',
         ]);
 
-        $kpiList = KpiUser::with(['details', 'user'])
-            ->whereIn('id', $request->kpi_ids)
-            ->get();
+        $user = auth()->user();
+        $isSuperadmin = $user ? $user->hasRole(['Superadmin', 'superadmin']) : false;
+        $isManagerReviewer = !$isSuperadmin && $user && (
+            $user->hasRole(['MANAJER STRATEGI & KEPATUHAN', 'Manager Strategi & Kepatuhan']) || 
+            ($user->can('kpi.kpi-user.review') && !$user->can('kpi.kpi-user.create'))
+        );
+
+        $query = KpiUser::with(['details', 'karyawan.role.devisi'])
+            ->whereIn('id', $request->kpi_ids);
+
+        if ($isManagerReviewer) {
+            $query->whereIn('status', ['menunggu_review', 'final']);
+        }
+
+        $kpiList = $query->get()
+            ->sortBy(function ($kpi) {
+                $devisiName = $kpi->karyawan->role?->devisi?->nama_devisi ?? 'LAINNYA';
+                $userName = $kpi->karyawan->nama ?? '';
+                return strtolower($devisiName . '_' . $userName);
+            });
 
         if ($kpiList->isEmpty()) {
             return back()->with('error', 'Tidak ada data KPI yang ditemukan.');
@@ -162,9 +190,9 @@ class KpiExportController extends Controller
 
         foreach ($kpiList as $kpi) {
             $headerData = [
-                ['NAMA',    ': ' . $kpi->user->nama_lengkap],
-                ['JABATAN', ': ' . ($kpi->user->getRoleNames()->implode(', ') ?: '-')],
-                ['DIVISI',  ': -'],
+                ['NAMA',    ': ' . $kpi->karyawan->nama],
+                ['JABATAN', ': ' . ($kpi->karyawan->role?->name ?? '-')],
+                ['DIVISI',  ': ' . ($kpi->karyawan->role?->devisi?->nama_devisi ?? '-')],
                 ['BULAN',   ': ' . date('F Y', mktime(0, 0, 0, $kpi->bulan, 1, $kpi->tahun))],
             ];
 
@@ -181,7 +209,7 @@ class KpiExportController extends Controller
 
             $row++;
 
-            $headers = ['NO', 'KOMPONEN KPI', 'BOBOT (%)', 'SKOR', 'NILAI AKHIR'];
+            $headers = ['NO', 'KOMPONEN KPI', 'BOBOT KPI', 'SKOR', 'NILAI AKHIR'];
             $cols = ['A', 'B', 'C', 'D', 'E'];
 
             foreach ($headers as $i => $headerText) {
@@ -261,10 +289,10 @@ class KpiExportController extends Controller
             $sheet->getColumnDimension($columnID)->setAutoSize(true);
         }
 
-        $bulan   = (int)$request->bulan ?? date('n');
-        $tahun   = (int)$request->tahun ?? date('Y');
-        $periode = date('F_Y', mktime(0, 0, 0, $bulan, 1, $tahun));
-        $filename = "Rekap_KPI_Karyawan_{$periode}.xlsx";
+        $bulan = $request->input('bulan');
+        $tahun = (int)$request->input('tahun', date('Y'));
+        $periode = ($bulan !== null && $bulan !== '') ? date('F_Y', mktime(0, 0, 0, (int)$bulan, 1, $tahun)) : 'Semua_Bulan';
+        $filename = "Rekap_KPI_Karyawan_{$periode}_{$tahun}.xlsx";
 
         $writer = new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet);
 

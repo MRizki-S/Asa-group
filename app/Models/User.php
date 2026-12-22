@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Models;
 
 use App\Models\Company;
@@ -26,6 +27,7 @@ class User extends Authenticatable
         'perumahaan_id',
         'is_global',
         'tanggal_expired',
+        'karyawan_id',
     ];
 
     /**
@@ -90,5 +92,44 @@ class User extends Authenticatable
     public function company()
     {
         return $this->belongsTo(Company::class, 'company_id');
+    }
+
+    // Produksi
+    public function pengajuanDiajukan()
+    {
+        return $this->hasMany(PengajuanPembangunanUnit::class, 'diajukan_oleh');
+    }
+
+    public function pengajuanDirespon()
+    {
+        return $this->hasMany(PengajuanPembangunanUnit::class, 'direspon_oleh');
+    }
+
+    public function pembangunanUnit()
+    {
+        return $this->hasMany(PembangunanUnit::class, 'pengawas_id');
+    }
+
+    public function barangRakitanDibuat()
+    {
+        return $this->hasMany(BarangRakitan::class, 'created_by');
+    }
+
+    public function produksiBarangRakitanDibuat()
+    {
+        return $this->hasMany(ProduksiBarangRakitan::class, 'created_by');
+    }
+
+    public function produksiBarangRakitanDibatalkan()
+    {
+        return $this->hasMany(ProduksiBarangRakitan::class, 'cancelled_by');
+    }
+
+    /**
+     * Relasi ke data Karyawan
+     */
+    public function karyawan()
+    {
+        return $this->belongsTo(Karyawan::class, 'karyawan_id');
     }
 }

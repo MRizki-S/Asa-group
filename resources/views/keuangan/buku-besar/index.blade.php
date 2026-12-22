@@ -143,6 +143,7 @@
                             </button>
                         </div>
 
+                        @can('keuangan.buku-besar.export')
                         <div class="hidden lg:block w-px h-10 bg-gray-200 dark:bg-gray-700 mx-2"></div>
 
                         <div class="relative inline-block text-left" x-data="{ open: false }">
@@ -166,7 +167,7 @@
                                 x-transition:enter-end="transform opacity-100 scale-100"
                                 class="absolute right-0 z-20 mt-2 w-48 origin-top-right bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-xl ring-1 ring-black ring-opacity-5 focus:outline-none">
                                 <div class="p-1">
-                                    <a href="{{ route('keuangan.bukuBesar.exportPdf', request()->all()) }}"
+                                    <a href="{{ route('keuangan.bukuBesar.exportPdf', request()->all()) }}" target="_blank"
                                         class="flex items-center w-full px-4 py-3 text-sm text-gray-700 dark:text-gray-300 hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-600 dark:hover:text-red-400 rounded-lg transition-colors group">
                                         <svg class="w-5 h-5 me-3 text-gray-400 group-hover:text-red-500" fill="currentColor"
                                             viewBox="0 0 20 20">
@@ -193,6 +194,7 @@
                                 </div>
                             </div>
                         </div>
+                        @endcan
                     </div>
                 </form>
 

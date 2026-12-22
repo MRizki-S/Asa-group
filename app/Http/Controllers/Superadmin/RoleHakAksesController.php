@@ -6,13 +6,14 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
+use App\Models\Role;
+use App\Models\Devisi;
 
 class RoleHakAksesController extends Controller
 {
     public function index()
     {
-        $roles = Role::withCount('permissions')->orderBy('name')->get();
+        $roles = Role::with('devisi')->withCount('permissions')->orderBy('name')->get();
         $totalRoles = $roles->count();
         $totalPermissions = Permission::count();
 
@@ -32,9 +33,11 @@ class RoleHakAksesController extends Controller
     public function create() {
         $permissions = Permission::orderBy('name')->get();
         $groupedPermissions = $this->groupPermissions($permissions);
+        $devisis = Devisi::orderBy('nama_devisi')->get();
 
         return view('superadmin.role-hakAkses.create', [
             'groupedPermissions' => $groupedPermissions,
+            'devisis' => $devisis,
             'breadcrumbs' => [
                 [
                     'label' => 'Role dan Hak Akses',
@@ -52,14 +55,16 @@ class RoleHakAksesController extends Controller
     {
         $role = Role::with('permissions')->findOrFail($id);
         $permissions = Permission::orderBy('name')->get();
-        
+
         $groupedPermissions = $this->groupPermissions($permissions);
         $rolePermissions = $role->permissions->pluck('id')->toArray();
+        $devisis = Devisi::orderBy('nama_devisi')->get();
 
         return view('superadmin.role-hakAkses.edit', [
             'role' => $role,
             'groupedPermissions' => $groupedPermissions,
             'rolePermissions' => $rolePermissions,
+            'devisis' => $devisis,
             'breadcrumbs' => [
                 [
                     'label' => 'Role dan Hak Akses',
@@ -82,14 +87,20 @@ class RoleHakAksesController extends Controller
 
             $category = $parts[0] ?? 'Other';
 
-            if ($count >= 4) {
+            if ($count >= 5) {
+                // Contoh: produksi.properti.pembangunan-unit.order-barang.create
+                // Module: properti, SubModule: pembangunan-unit -> order-barang
+                $module = $parts[1];
+                $subModule = $parts[2] . ' - ' . $parts[3];
+            } elseif ($count == 4) {
                 // Contoh: etalase.perubahaan-harga.type-unit.read
+                // Atau: produksi.properti.pembangunan-unit.read
                 $module = $parts[1];
                 $subModule = $parts[2];
             } elseif ($count == 3) {
                 // Contoh: etalase.unit.read
                 $module = $parts[1];
-                $subModule = 'default'; // Modul tanpa sub-modul
+                $subModule = 'default';
             } else {
                 $module = $parts[1] ?? 'General';
                 $subModule = 'default';
@@ -106,6 +117,7 @@ class RoleHakAksesController extends Controller
     {
         $request->validate([
             'role_name' => 'required|string|max:255|unique:roles,name',
+            'devisi_id' => 'nullable|exists:devisi,id',
             'permissions' => 'required|array|min:1',
             'permissions.*' => 'exists:permissions,id',
         ], [
@@ -118,6 +130,7 @@ class RoleHakAksesController extends Controller
         try {
             $role = Role::create([
                 'name' => $request->role_name,
+                'devisi_id' => $request->devisi_id,
                 'guard_name' => 'web'
             ]);
 
@@ -141,6 +154,7 @@ class RoleHakAksesController extends Controller
 
         $request->validate([
             'role_name' => 'required|string|max:255|unique:roles,name,' . $id,
+            'devisi_id' => 'nullable|exists:devisi,id',
             'permissions' => 'required|array|min:1',
             'permissions.*' => 'exists:permissions,id',
         ], [
@@ -153,6 +167,7 @@ class RoleHakAksesController extends Controller
         try {
             $role->update([
                 'name' => $request->role_name,
+                'devisi_id' => $request->devisi_id,
             ]);
 
             // Sync permissions
@@ -187,6 +202,39 @@ class RoleHakAksesController extends Controller
 
         return redirect()->route('superadmin.roleHakAkses.index')
             ->with('success', "Role '{$role->name}' berhasil dihapus.");
+    }
+
+    public function duplicate($id)
+    {
+        $role = Role::with('permissions')->findOrFail($id);
+
+        DB::beginTransaction();
+        try {
+            $baseName = $role->name . ' - copy';
+            $newName = $baseName;
+            $counter = 1;
+            while (Role::where('name', $newName)->exists()) {
+                $counter++;
+                $newName = $baseName . ' ' . $counter;
+            }
+
+            $newRole = Role::create([
+                'name' => $newName,
+                'devisi_id' => $role->devisi_id,
+                'guard_name' => $role->guard_name ?? 'web',
+            ]);
+
+            $permissions = $role->permissions;
+            $newRole->syncPermissions($permissions);
+
+            DB::commit();
+
+            return redirect()->route('superadmin.roleHakAkses.index')
+                ->with('success', "Role '{$role->name}' berhasil diduplikat menjadi '{$newRole->name}'.");
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return back()->withErrors(['error' => 'Gagal menduplikat role: ' . $e->getMessage()]);
+        }
     }
 }
 
