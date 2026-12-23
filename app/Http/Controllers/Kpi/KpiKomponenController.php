@@ -75,6 +75,7 @@ class KpiKomponenController extends Controller
                 'role_id' => $request->role_id,
                 'nama_komponen' => $request->nama_komponen,
                 'tipe_perhitungan' => $request->tipe_perhitungan,
+                'is_target_nol_sempurna' => ($request->tipe_perhitungan === 'PROPORSIONAL') && $request->has('is_target_nol_sempurna'),
                 'label_total' => $request->label_total,
                 'label_tercapai' => $request->label_tercapai,
                 'label_tidak_tercapai' => $request->label_tidak_tercapai,
@@ -131,8 +132,10 @@ class KpiKomponenController extends Controller
     public function update(Request $request, $id)
     {
         $komponen = KpiKomponen::findOrFail($id);
-        $request['is_active'] = $request->has('is_active') ? true : false;
-        $komponen->update($request->all());
+        $data = $request->all();
+        $data['is_active'] = $request->has('is_active');
+        $data['is_target_nol_sempurna'] = ($request->input('tipe_perhitungan') === 'PROPORSIONAL') && $request->has('is_target_nol_sempurna');
+        $komponen->update($data);
 
         $komponen->tasks()->delete();
         foreach ($request->tasks as $taskName) {

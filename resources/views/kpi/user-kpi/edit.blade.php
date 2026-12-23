@@ -146,6 +146,7 @@
                     @php
                         $tipePerhitungan = $komponen->komponen->tipe_perhitungan;
                         $isKepatuhan = $tipePerhitungan === 'KEPATUHAN';
+                        $isNolSempurna = ($tipePerhitungan === 'PROPORSIONAL') && (bool) ($komponen->komponen->is_target_nol_sempurna ?? false);
                         $isUnder90 = $isKepatuhan && $komponen->kepatuhan_percent < 90 && !$komponen->nilai_tetap;
                         $isReviewKhusus = $isKepatuhan && (bool) $komponen->is_review_khusus && !$komponen->nilai_tetap;
                     @endphp
@@ -155,6 +156,11 @@
                             <div>
                                 <div class="flex flex-wrap items-center gap-2">
                                     <h3 class="font-bold text-gray-800 dark:text-white">{{ $komponen->nama_komponen }}</h3>
+                                    @if ($isNolSempurna)
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                                            NIHIL KEJADIAN = 100%
+                                        </span>
+                                    @endif
                                     @if ($komponen->nilai_tetap && $isKepatuhan)
                                         <span class="flex items-center gap-1 px-2 py-0.5 rounded-full bg-green-100 dark:bg-green-900/30 text-[10px] font-bold text-green-700 dark:text-green-400 border border-green-200 dark:border-green-800">
                                             <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor">
@@ -581,6 +587,7 @@
                             id: {{ $komponen->id }},
                             bobot: {{ $komponen->bobot }},
                             tipe: "{{ $komponen->komponen->tipe_perhitungan }}",
+                            isTargetNolSempurna: {{ ($komponen->komponen->tipe_perhitungan === 'PROPORSIONAL' && ($komponen->komponen->is_target_nol_sempurna ?? false)) ? 'true' : 'false' }},
                             taskIds: [{{ $komponen->tasks->pluck('id')->join(', ') }}],
                             taskCount: {{ $komponen->tasks->count() }},
                         },
@@ -631,8 +638,13 @@
                             persen = totalTarget > 0 ? (selisih / totalTarget) * 100 : 0;
                             skor = this.lookupSkor(k.tipe, persen);
                         } else if (k.tipe === 'PROPORSIONAL') {
-                            persen = totalTarget > 0 ? (totalTercapai / totalTarget) * 100 : 0;
-                            persen = Math.min(100, persen);
+                            if (totalTarget > 0) {
+                                persen = Math.min(100, (totalTercapai / totalTarget) * 100);
+                            } else if (k.isTargetNolSempurna && totalTercapai === 0) {
+                                persen = 100;
+                            } else {
+                                persen = 0;
+                            }
                             skor = persen;
                         } else {
                             persen = totalTarget > 0 ? (totalTercapai / totalTarget) * 100 : 0;

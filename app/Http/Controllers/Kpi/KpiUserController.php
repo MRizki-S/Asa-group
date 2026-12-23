@@ -190,15 +190,19 @@ class KpiUserController extends Controller
                     ->get();
 
                 foreach ($masterKomponen as $komponen) {
+                    $bobot = $request->bobot[$komponen->id] ?? 0; // AMBIL BOBOT DARI INPUT
+                    $isNolSempurnaInit = ($komponen->tipe_perhitungan === 'PROPORSIONAL') && (bool) ($komponen->is_target_nol_sempurna ?? false);
+
                     // 3. Simpan Detail Komponen (Sertakan BOBOT dari request)
                     $userKomponen = $kpiUser->details()->create([
-                        'komponen_id'    => $komponen->id,
-                        'nama_komponen'  => $komponen->nama_komponen,
-                        'bobot'          => $request->bobot[$komponen->id] ?? 0, // AMBIL BOBOT DARI INPUT
-                        'total_target'   => 0,
-                        'total_tercapai' => 0,
-                        'skor'           => 0,
-                        'nilai_akhir'    => 0,
+                        'komponen_id'       => $komponen->id,
+                        'nama_komponen'     => $komponen->nama_komponen,
+                        'bobot'             => $bobot,
+                        'total_target'      => 0,
+                        'total_tercapai'    => 0,
+                        'kepatuhan_percent' => $isNolSempurnaInit ? 100 : 0,
+                        'skor'              => $isNolSempurnaInit ? 100 : 0,
+                        'nilai_akhir'       => $isNolSempurnaInit ? round((float) $bobot, 2) : 0,
                     ]);
 
                     // 4. Simpan Detail Task
@@ -444,8 +448,15 @@ class KpiUserController extends Controller
                         $persenKepatuhan = $totalTargetKomponen > 0 ? ($selisihMurni / $totalTargetKomponen) * 100 : 0;
                         $skor = $this->lookupSkor($indicators, $tipePerhitungan, $persenKepatuhan);
                     } elseif ($tipePerhitungan === 'PROPORSIONAL') {
-                        $rawPersen = $totalTargetKomponen > 0 ? ($totalTercapaiKomponen / $totalTargetKomponen) * 100 : 0;
-                        $persenKepatuhan = min(100, $rawPersen);
+                        $isNolSempurna = (bool) ($userKomponen->komponen->is_target_nol_sempurna ?? false);
+                        if ($totalTargetKomponen > 0) {
+                            $rawPersen = ($totalTercapaiKomponen / $totalTargetKomponen) * 100;
+                            $persenKepatuhan = min(100, $rawPersen);
+                        } elseif ($isNolSempurna && $totalTercapaiKomponen == 0) {
+                            $persenKepatuhan = 100;
+                        } else {
+                            $persenKepatuhan = 0;
+                        }
                         $skor = $persenKepatuhan;
                     } else {
                         $persenKepatuhan = $totalTargetKomponen > 0 ? ($totalTercapaiKomponen / $totalTargetKomponen) * 100 : 0;

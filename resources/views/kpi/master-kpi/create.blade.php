@@ -8,7 +8,15 @@
             @include('partials.breadcrumb')
         </div>
 
-        <form action="{{ route('kpi.komponen.store') }}" method="POST" x-data="{ submitting: false, showModalPanduan: false, activeTabPanduan: 'proporsional' }" @submit="if(submitting) { $event.preventDefault(); return; }; submitting = true">
+        <form action="{{ route('kpi.komponen.store') }}" method="POST"
+            x-data="{
+                submitting: false,
+                showModalPanduan: false,
+                activeTabPanduan: 'proporsional',
+                tipePerhitungan: '{{ old('tipe_perhitungan', $tipePerhitungan[0] ?? 'PROPORSIONAL') }}',
+                isTargetNolSempurna: {{ old('is_target_nol_sempurna') ? 'true' : 'false' }}
+            }"
+            @submit="if(submitting) { $event.preventDefault(); return; }; submitting = true">
             @csrf
             <div class="grid grid-cols-1 gap-6">
 
@@ -50,7 +58,7 @@
                                     Panduan Rumus
                                 </button>
                             </div>
-                            <select name="tipe_perhitungan"
+                            <select name="tipe_perhitungan" x-model="tipePerhitungan"
                                 class="w-full rounded-lg border border-gray-300 bg-white dark:bg-gray-900 py-2 px-3 outline-none focus:border-blue-600 dark:border-gray-700 text-gray-700 dark:text-white/80 transition">
                                 @foreach ($tipePerhitungan as $tipe)
                                     <option value="{{ $tipe }}"
@@ -70,6 +78,24 @@
                                 <span class="ml-3 text-sm font-medium text-gray-800 dark:text-white/90">Status Aktif</span>
                             </label>
                         </div>
+                    </div>
+
+                    {{-- Opsi Nihil Kejadian = 100% (Khusus PROPORSIONAL) --}}
+                    <div x-show="tipePerhitungan === 'PROPORSIONAL'" x-cloak
+                        class="mt-5 p-4 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/50">
+                        <label class="inline-flex items-start gap-3 cursor-pointer select-none">
+                            <input type="checkbox" name="is_target_nol_sempurna" value="1"
+                                x-model="isTargetNolSempurna"
+                                class="mt-0.5 rounded border-blue-300 text-blue-600 focus:ring-blue-500 w-4 h-4">
+                            <div>
+                                <span class="block text-sm font-semibold text-blue-900 dark:text-blue-200">
+                                    Nihil Kejadian = 100% (Jika Target 0 &amp; Realisasi 0, nilai otomatis 100%)
+                                </span>
+                                <span class="block text-xs text-blue-700/80 dark:text-blue-300/80 mt-0.5">
+                                    Aktifkan untuk komponen insidental seperti <em>"Pembelian material di luar rencana yang seizin Pengawas / PM"</em>. Jika terjadi &gt; 0 namun realisasi 0 (misal 2 | 0), nilai tetap 0%. Label kolom dapat disesuaikan manual di bawah ini (misalnya <strong>Terjadi | Terlapor</strong>).
+                                </span>
+                            </div>
+                        </label>
                     </div>
 
                     <hr class="my-6 border-gray-200 dark:border-gray-700">

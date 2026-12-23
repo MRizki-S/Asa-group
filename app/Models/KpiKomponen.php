@@ -14,10 +14,16 @@ class KpiKomponen extends Model
         'nama_komponen',
         'bobot',
         'tipe_perhitungan',
+        'is_target_nol_sempurna',
         'label_total',
         'label_tercapai',
         'label_tidak_tercapai',
         'is_active',
+    ];
+
+    protected $casts = [
+        'is_target_nol_sempurna' => 'boolean',
+        'is_active' => 'boolean',
     ];
 
     public function role()

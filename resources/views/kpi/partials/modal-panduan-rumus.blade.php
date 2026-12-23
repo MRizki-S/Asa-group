@@ -118,6 +118,22 @@
                     </ul>
                 </div>
 
+                {{-- Opsi Nihil Kejadian = 100% --}}
+                <div class="p-4 rounded-xl bg-sky-50/70 dark:bg-sky-950/20 border border-sky-200 dark:border-sky-900/40">
+                    <p class="font-bold text-sky-900 dark:text-sky-300 mb-1.5">
+                        Khusus Opsi "Nihil Kejadian = 100%" (Label Terjadi | Terlapor):
+                    </p>
+                    <p class="mb-2 text-sky-900/90 dark:text-sky-200/90">
+                        Digunakan untuk komponen insidental seperti <em>"Pembelian material di luar rencana yang seizin Pengawas / PM"</em>:
+                    </p>
+                    <ul class="space-y-1 list-disc list-inside text-sky-900 dark:text-sky-300">
+                        <li><strong>Terjadi 0 | Terlapor 0:</strong> Nihil kejadian → Capaian otomatis <strong>100%</strong>.</li>
+                        <li><strong>Terjadi 2 | Terlapor 0:</strong> Ada kejadian namun tidak terlapor → 0 ÷ 2 = <strong>0%</strong>.</li>
+                        <li><strong>Terjadi 2 | Terlapor 1:</strong> Terlapor sebagian → 1 ÷ 2 = <strong>50%</strong>.</li>
+                        <li><strong>Terjadi 2 | Terlapor 2:</strong> Semua kejadian terlapor/izin → 2 ÷ 2 = <strong>100%</strong>.</li>
+                    </ul>
+                </div>
+
                 {{-- Ketentuan Review Manajer --}}
                 <div class="p-3.5 rounded-xl bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
                     <p class="font-bold text-gray-800 dark:text-white mb-1">Mekanisme Review Manajer (Skema Baru):</p>
