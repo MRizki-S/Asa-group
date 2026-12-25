@@ -1206,6 +1206,21 @@
                             </li>
                         @endcanany
 
+                        {{-- Menu Persetujuan Upah Tukang Mingguan (Staf Akuntan / Keuangan) --}}
+                        @can('keuangan.upah-mingguan.persetujuan.read')
+                        <li>
+                            <a href="{{ route('keuangan.persetujuanUpahMingguan.index') }}"
+                                class="menu-item group"
+                                :class="page === 'PersetujuanUpahMingguanKeuangan' ? 'menu-item-active' : 'menu-item-inactive'">
+                                <svg :class="page === 'PersetujuanUpahMingguanKeuangan' ? 'text-brand-500 dark:text-brand-400' : 'text-gray-500 group-hover:text-gray-700 dark:text-gray-400 dark:group-hover:text-gray-300'"
+                                    class="w-6 h-6 size-6" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0 1 15.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 0 1 3 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 0 0-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 0 1-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 0 0 3 15h-.75M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm3 0h.008v.008H18V10.5Zm-12 0h.008v.008H6V10.5Z" />
+                                </svg>
+                                <span class="menu-item-text" :class="sidebarToggle ? 'lg:hidden' : ''">Persetujuan Upah Mingguan</span>
+                            </a>
+                        </li>
+                        @endcan
+
                         {{-- Menu Upah Tukang dinonaktifkan sementara dari menu utama keuangan --}}
                         {{--
                         <!-- Persetujuan Upah Borongan (Manager & Akuntan) -->
@@ -2136,6 +2151,104 @@
                     @endcanany
                     <!-- Menu Item Upah Harian Tukang -->
 
+                    <!-- Menu Item Upah Tukang (Terpadu) -->
+                    @canany([
+                        'gudang.upah-tukang.master-tukang.read',
+                        'gudang.upah-tukang.pengajuan.read',
+                    ])
+                    <li>
+                        <a href="#"
+                            @click.prevent="selected = (selected === 'UpahTukangTerpaduGroup' ? '' : 'UpahTukangTerpaduGroup')"
+                            class="menu-item group"
+                            :class="(selected === 'UpahTukangTerpaduGroup') ||
+                                (page === 'MasterTukangTerpadu' ||
+                                 page === 'DaftarPengajuanUpahTukangTerpadu')
+                                ? 'menu-item-active'
+                                : 'menu-item-inactive'">
+
+                            <svg xmlns="http://www.w3.org/2000/svg"
+                                :class="(selected === 'UpahTukangTerpaduGroup') ||
+                                    (page === 'MasterTukangTerpadu' ||
+                                     page === 'DaftarPengajuanUpahTukangTerpadu')
+                                    ? 'menu-item-icon-active'
+                                    : 'menu-item-icon-inactive'"
+                                width="24" height="24" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="1.5">
+                                <title>upah-tukang</title>
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M2.25 18.75a60.07 60.07 0 0 1 15.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 0 1 3 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 0 0-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 0 1-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 0 0 3 15h-.75M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm3 0h.008v.008H18V10.5Zm-12 0h.008v.008H6V10.5Z" />
+                            </svg>
+
+                            <span class="menu-item-text" :class="sidebarToggle ? 'lg:hidden' : ''">
+                                Upah Tukang
+                            </span>
+
+                            <svg class="menu-item-arrow absolute right-2.5 top-1/2 -translate-y-1/2 stroke-current"
+                                :class="[(selected === 'UpahTukangTerpaduGroup') ? 'menu-item-arrow-active' :
+                                    'menu-item-arrow-inactive',
+                                    sidebarToggle ? 'lg:hidden' : ''
+                                ]"
+                                width="20" height="20" viewBox="0 0 20 20" fill="none"
+                                xmlns="http://www.w3.org/2000/svg">
+                                <path d="M4.79175 7.39584L10.0001 12.6042L15.2084 7.39585" stroke=""
+                                    stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>
+                        </a>
+
+                        <!-- Dropdown Menu Start -->
+                        <div class="overflow-hidden transform translate"
+                            :class="(selected === 'UpahTukangTerpaduGroup') ? 'block' : 'hidden'">
+                            <ul :class="sidebarToggle ? 'lg:hidden' : 'flex'"
+                                class="flex flex-col mt-2 menu-dropdown pl-9">
+
+                                <!-- 1. Daftar Pengajuan Upah -->
+                                @can('gudang.upah-tukang.pengajuan.read')
+                                <li>
+                                    <a href="{{ route('gudang.upahTukang.index') }}"
+                                        class="menu-dropdown-item group flex items-center gap-3"
+                                        :class="page === 'DaftarPengajuanUpahTukangTerpadu' ? 'menu-dropdown-item-active' :
+                                            'menu-dropdown-item-inactive'">
+                                        <svg xmlns="http://www.w3.org/2000/svg"
+                                            :class="page === 'DaftarPengajuanUpahTukangTerpadu' ?
+                                            'menu-item-icon-active' :
+                                            'menu-item-icon-inactive'"
+                                            width="20" height="20" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="1.5">
+                                            <path stroke-linecap="round" stroke-linejoin="round"
+                                                d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
+                                        </svg>
+                                        Daftar Pengajuan Upah
+                                    </a>
+                                </li>
+                                @endcan
+
+                                <!-- 2. Master Tukang -->
+                                @can('gudang.upah-tukang.master-tukang.read')
+                                <li>
+                                    <a href="{{ route('gudang.upahTukang.masterTukang.index') }}"
+                                        class="menu-dropdown-item group flex items-center gap-3"
+                                        :class="page === 'MasterTukangTerpadu' ? 'menu-dropdown-item-active' :
+                                            'menu-dropdown-item-inactive'">
+                                        <svg xmlns="http://www.w3.org/2000/svg"
+                                            :class="page === 'MasterTukangTerpadu' ?
+                                            'menu-item-icon-active' :
+                                            'menu-item-icon-inactive'"
+                                            width="20" height="20" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="1.5">
+                                            <path stroke-linecap="round" stroke-linejoin="round"
+                                                d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z" />
+                                        </svg>
+                                        Master Tukang
+                                    </a>
+                                </li>
+                                @endcan
+                            </ul>
+                        </div>
+                        <!-- Dropdown Menu End -->
+                    </li>
+                    @endcanany
+                    <!-- Menu Item Upah Tukang (Terpadu) -->
+
 
                 </ul>
             </div>
@@ -2358,12 +2471,12 @@
                     @endcan
 
                     <!-- Manajemen Upah -->
-                    @canany(['produksi.manajemen-upah.penamaan-upah.read', 'produksi.manajemen-upah.upah-borongan.read'])
+                    @canany(['produksi.manajemen-upah.penamaan-upah.read', 'produksi.manajemen-upah.upah-borongan.read', 'produksi.upah-mingguan.persetujuan.read'])
                     <li>
                         <a href="#" @click.prevent="selected = (selected === 'ManajemenUpah' ? '':'ManajemenUpah')"
                             class="menu-item group"
-                            :class="(selected === 'ManajemenUpah') || (page === 'PenamaanUpah' || page === 'persetujuanUpah' || page === 'persetujuanUpahKontraktor' || page === 'persetujuanUpahKawasan') ? 'menu-item-active' : 'menu-item-inactive'">
-                            <svg :class="(selected === 'ManajemenUpah') || (page === 'PenamaanUpah' || page === 'persetujuanUpah' || page === 'persetujuanUpahKontraktor' || page === 'persetujuanUpahKawasan') ? 'text-brand-500 dark:text-brand-400' : 'text-gray-500 group-hover:text-gray-700 dark:text-gray-400 dark:group-hover:text-gray-300'"
+                            :class="(selected === 'ManajemenUpah') || (page === 'PenamaanUpah' || page === 'persetujuanUpah' || page === 'persetujuanUpahKontraktor' || page === 'persetujuanUpahKawasan' || page === 'PersetujuanUpahMingguanManager') ? 'menu-item-active' : 'menu-item-inactive'">
+                            <svg :class="(selected === 'ManajemenUpah') || (page === 'PenamaanUpah' || page === 'persetujuanUpah' || page === 'persetujuanUpahKontraktor' || page === 'persetujuanUpahKawasan' || page === 'PersetujuanUpahMingguanManager') ? 'text-brand-500 dark:text-brand-400' : 'text-gray-500 group-hover:text-gray-700 dark:text-gray-400 dark:group-hover:text-gray-300'"
                                 class="w-6 h-6 size-6" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0zm3 0h.008v.008H18V10.5zm-12 0h.008v.008H6V10.5z"></path>
                             </svg>
@@ -2389,6 +2502,14 @@
                                     <a href="{{ route('produksi.persetujuanUpahProperti.index') }}" class="menu-dropdown-item group"
                                         :class="page === 'persetujuanUpah' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">
                                         Upah Borongan
+                                    </a>
+                                </li>
+                                @endcan
+                                @can('produksi.upah-mingguan.persetujuan.read')
+                                <li>
+                                    <a href="{{ route('produksi.persetujuanUpahMingguan.index') }}" class="menu-dropdown-item group"
+                                        :class="page === 'PersetujuanUpahMingguanManager' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'">
+                                        Persetujuan Upah Mingguan
                                     </a>
                                 </li>
                                 @endcan

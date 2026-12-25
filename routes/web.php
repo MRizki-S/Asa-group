@@ -757,6 +757,63 @@ Route::middleware('auth')->prefix('gudang')->group(function () {
     Route::post('/pengajuan-upahharian-tukang/{id}/cancel', [PengajuanUpahHarianTukangController::class, 'cancel'])->name('gudang.pengajuanUpahHarianTukang.cancel');
     Route::post('/pengajuan-upahharian-tukang-mangoon/{id}/cancel', [PengajuanUpahHarianTukangController::class, 'cancelMangoon'])->name('gudang.pengajuanUpahHarianTukang.cancelMangoon');
 
+    // === MENU BARU: UPAH TUKANG TERPADU (ABM, Mangoon, Borongan) ===
+    Route::prefix('upah-tukang')->name('gudang.upahTukang.')->group(function () {
+        // Master Tukang (Duplikasi + jenis_tukang & rekening bank)
+        Route::get('/master-tukang', [\App\Http\Controllers\Gudang\MasterTukangTerpaduController::class, 'index'])
+            ->middleware('can:gudang.upah-tukang.master-tukang.read')
+            ->name('masterTukang.index');
+        Route::get('/master-tukang/create', [\App\Http\Controllers\Gudang\MasterTukangTerpaduController::class, 'create'])
+            ->middleware('can:gudang.upah-tukang.master-tukang.create')
+            ->name('masterTukang.create');
+        Route::post('/master-tukang', [\App\Http\Controllers\Gudang\MasterTukangTerpaduController::class, 'store'])
+            ->middleware('can:gudang.upah-tukang.master-tukang.create')
+            ->name('masterTukang.store');
+        Route::get('/master-tukang/{id}/edit', [\App\Http\Controllers\Gudang\MasterTukangTerpaduController::class, 'edit'])
+            ->middleware('can:gudang.upah-tukang.master-tukang.edit')
+            ->name('masterTukang.edit');
+        Route::put('/master-tukang/{id}', [\App\Http\Controllers\Gudang\MasterTukangTerpaduController::class, 'update'])
+            ->middleware('can:gudang.upah-tukang.master-tukang.edit')
+            ->name('masterTukang.update');
+        Route::delete('/master-tukang/{id}', [\App\Http\Controllers\Gudang\MasterTukangTerpaduController::class, 'destroy'])
+            ->middleware('can:gudang.upah-tukang.master-tukang.delete')
+            ->name('masterTukang.destroy');
+
+        // Daftar Pengajuan Upah Mingguan (3 Tab)
+        Route::get('/', [\App\Http\Controllers\Gudang\PengajuanUpahTukangController::class, 'index'])
+            ->middleware('can:gudang.upah-tukang.pengajuan.read')
+            ->name('index');
+        Route::get('/create', [\App\Http\Controllers\Gudang\PengajuanUpahTukangController::class, 'create'])
+            ->middleware('can:gudang.upah-tukang.pengajuan.create')
+            ->name('create');
+        Route::post('/store-draft', [\App\Http\Controllers\Gudang\PengajuanUpahTukangController::class, 'storeDraft'])
+            ->middleware('can:gudang.upah-tukang.pengajuan.create')
+            ->name('storeDraft');
+        Route::post('/store-submit', [\App\Http\Controllers\Gudang\PengajuanUpahTukangController::class, 'storeSubmit'])
+            ->middleware('can:gudang.upah-tukang.pengajuan.submit')
+            ->name('storeSubmit');
+        Route::get('/{id}/edit', [\App\Http\Controllers\Gudang\PengajuanUpahTukangController::class, 'edit'])
+            ->middleware('can:gudang.upah-tukang.pengajuan.edit')
+            ->name('edit');
+        Route::put('/{id}/draft', [\App\Http\Controllers\Gudang\PengajuanUpahTukangController::class, 'updateDraft'])
+            ->middleware('can:gudang.upah-tukang.pengajuan.edit')
+            ->name('updateDraft');
+        Route::put('/{id}/submit', [\App\Http\Controllers\Gudang\PengajuanUpahTukangController::class, 'submit'])
+            ->middleware('can:gudang.upah-tukang.pengajuan.submit')
+            ->name('submit');
+        Route::get('/{id}/detail', [\App\Http\Controllers\Gudang\PengajuanUpahTukangController::class, 'detail'])
+            ->middleware('can:gudang.upah-tukang.pengajuan.detail')
+            ->name('detail');
+        Route::delete('/{id}', [\App\Http\Controllers\Gudang\PengajuanUpahTukangController::class, 'destroy'])
+            ->middleware('can:gudang.upah-tukang.pengajuan.delete')
+            ->name('destroy');
+
+        // Endpoint JSON Dropdown QC Ke Berapa berdasarkan Unit
+        Route::get('/pembangunan-unit/{unitId}/list-qc', [\App\Http\Controllers\Gudang\PengajuanUpahTukangController::class, 'getQcByUnit'])
+            ->middleware('can:gudang.upah-tukang.pengajuan.read')
+            ->name('unitQcList');
+    });
+
     // Pekerjaan Vendor (Pembangunan Unit - Tipe Proses)
     Route::prefix('pekerjaan-vendor')->name('gudang.pekerjaanVendor.')->group(function () {
         Route::get('/', [PembangunanUnitVendorController::class, 'index'])
@@ -860,6 +917,31 @@ Route::middleware('auth')->prefix('keuangan')->group(function () {
         Route::get('/arus-kas', [LaporanArusKasController::class, 'index'])->name('keuangan.arusKas.index');
         Route::get('/arus-kas/export-excel', [LaporanArusKasController::class, 'exportExcel'])->name('keuangan.arusKas.exportExcel');
         Route::get('/arus-kas/export-pdf', [LaporanArusKasController::class, 'exportPdf'])->name('keuangan.arusKas.exportPdf');
+    });
+
+    // === TAHAP 2 APPROVAL: STAF AKUNTAN / KEUANGAN (UPAH TUKANG MINGGUAN) ===
+    Route::prefix('/persetujuan-upah-mingguan')->name('keuangan.persetujuanUpahMingguan.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Keuangan\PersetujuanUpahMingguanKeuanganController::class, 'index'])
+            ->middleware('can:keuangan.upah-mingguan.persetujuan.read')
+            ->name('index');
+        Route::get('/export-bulanan', [\App\Http\Controllers\Keuangan\PersetujuanUpahMingguanKeuanganController::class, 'exportBulanan'])
+            ->middleware('can:keuangan.upah-mingguan.persetujuan.export-excel')
+            ->name('exportBulanan');
+        Route::get('/{id}/detail', [\App\Http\Controllers\Keuangan\PersetujuanUpahMingguanKeuanganController::class, 'detail'])
+            ->middleware('can:keuangan.upah-mingguan.persetujuan.detail')
+            ->name('detail');
+        Route::post('/{id}/update-bon', [\App\Http\Controllers\Keuangan\PersetujuanUpahMingguanKeuanganController::class, 'updateBon'])
+            ->middleware('can:keuangan.upah-mingguan.persetujuan.input-bon')
+            ->name('updateBon');
+        Route::patch('/{id}/approve', [\App\Http\Controllers\Keuangan\PersetujuanUpahMingguanKeuanganController::class, 'approve'])
+            ->middleware('can:keuangan.upah-mingguan.persetujuan.aksi')
+            ->name('approve');
+        Route::patch('/{id}/reject', [\App\Http\Controllers\Keuangan\PersetujuanUpahMingguanKeuanganController::class, 'reject'])
+            ->middleware('can:keuangan.upah-mingguan.persetujuan.aksi')
+            ->name('reject');
+        Route::get('/{id}/export-excel', [\App\Http\Controllers\Keuangan\PersetujuanUpahMingguanKeuanganController::class, 'exportExcel'])
+            ->middleware('can:keuangan.upah-mingguan.persetujuan.export-excel')
+            ->name('exportExcel');
     });
 
     // Upah harian tukang - keuangan
@@ -1017,6 +1099,22 @@ Route::middleware('auth')->prefix('produksi')->group(function () {
     Route::resource('persetujuan-upah-properti', PersetujuanUpahPropertiController::class)->middleware('can:produksi.manajemen-upah.upah-borongan.read')->only(['index', 'update'])->names('produksi.persetujuanUpahProperti');
     Route::resource('persetujuan-upah-kontraktor', PersetujuanUpahKontraktorController::class)->middleware('can:produksi.manajemen-upah.upah-borongan.read')->only(['index', 'update'])->names('produksi.persetujuanUpahKontraktor');
     Route::resource('persetujuan-upah-kawasan', PersetujuanUpahKawasanController::class)->middleware('can:produksi.manajemen-upah.upah-borongan.read')->only(['index', 'update'])->names('produksi.persetujuanUpahKawasan');
+
+    // === TAHAP 1 APPROVAL: MANAGER PRODUKSI (UPAH TUKANG MINGGUAN) ===
+    Route::prefix('persetujuan-upah-mingguan')->name('produksi.persetujuanUpahMingguan.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Produksi\PersetujuanUpahMingguanController::class, 'index'])
+            ->middleware('can:produksi.upah-mingguan.persetujuan.read')
+            ->name('index');
+        Route::get('/{id}/detail', [\App\Http\Controllers\Produksi\PersetujuanUpahMingguanController::class, 'detail'])
+            ->middleware('can:produksi.upah-mingguan.persetujuan.detail')
+            ->name('detail');
+        Route::patch('/{id}/approve', [\App\Http\Controllers\Produksi\PersetujuanUpahMingguanController::class, 'approve'])
+            ->middleware('can:produksi.upah-mingguan.persetujuan.aksi')
+            ->name('approve');
+        Route::patch('/{id}/reject', [\App\Http\Controllers\Produksi\PersetujuanUpahMingguanController::class, 'reject'])
+            ->middleware('can:produksi.upah-mingguan.persetujuan.aksi')
+            ->name('reject');
+    });
 
     // Pembangunan Lain-lain
     Route::prefix('pembangunan-lain')->name('produksi.pembangunanLain.')->middleware('can:produksi.lain.pembangunan-lain.read')->group(function () {

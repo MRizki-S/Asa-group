@@ -11,9 +11,13 @@ class MasterTukang extends Model
     protected $fillable = [
         'kode',
         'nama_tukang',
+        'jenis_tukang',
         'jenis_referensi',
         'gaji_harian_default',
         'jam_kerja_default',
+        'nama_bank',
+        'nomor_rekening',
+        'atas_nama_rekening',
         'status',
     ];
 
@@ -43,6 +47,14 @@ class MasterTukang extends Model
     {
         return $this->hasMany(
             PembangunanKawasanTerminUpahHarian::class,
+            'tukang_id'
+        );
+    }
+
+    public function upahBoronganDetails()
+    {
+        return $this->hasMany(
+            UpahBoronganDetail::class,
             'tukang_id'
         );
     }

@@ -9,6 +9,7 @@ class UpahHarianTukang extends Model
     protected $table = 'upah_harian_tukang';
 
     protected $fillable = [
+        'pengajuan_upah_mingguan_id',
         'nomor_upah_harian',
         'jenis_referensi',
         'tanggal_mulai',
@@ -73,6 +74,14 @@ class UpahHarianTukang extends Model
         return $this->belongsTo(
             User::class,
             'approved_by'
+        );
+    }
+
+    public function pengajuanUpahMingguan()
+    {
+        return $this->belongsTo(
+            PengajuanUpahMingguan::class,
+            'pengajuan_upah_mingguan_id'
         );
     }
 }
