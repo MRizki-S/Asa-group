@@ -42,6 +42,7 @@
                 @endcan
             </div>
 
+            <div class="overflow-x-auto">
             <table id="table-masterTukangTerpadu">
                 <thead>
                     <tr>
@@ -135,6 +136,7 @@
                     @endforelse
                 </tbody>
             </table>
+            </div>
         </div>
     </div>
 </div>

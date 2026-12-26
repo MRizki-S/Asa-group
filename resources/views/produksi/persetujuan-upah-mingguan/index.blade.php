@@ -24,12 +24,12 @@
 
     <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] overflow-hidden">
         {{-- Flush 2-tab Header --}}
-        <div class="grid grid-cols-2 border-b border-gray-200 dark:border-gray-700">
+        <div class="grid grid-cols-1 sm:grid-cols-2 border-b border-gray-200 dark:border-gray-700">
             <button type="button" @click="tab = 'menunggu'"
                 :class="tab === 'menunggu'
                     ? 'bg-blue-50/80 text-blue-700 border-b-2 border-b-blue-600 dark:bg-blue-900/20 dark:text-blue-300'
                     : 'bg-gray-50 text-gray-600 border-b-2 border-b-transparent hover:bg-gray-100 dark:bg-gray-800 dark:text-gray-300'"
-                class="w-full px-4 py-3.5 text-sm font-semibold flex items-center justify-center gap-2 border-r border-gray-200 dark:border-gray-700 -mb-px">
+                class="w-full px-4 py-3.5 text-sm font-semibold flex items-center justify-center gap-2 sm:border-r border-gray-200 dark:border-gray-700 -mb-px">
                 <span>Menunggu Persetujuan</span>
                 <span class="px-2 py-0.5 text-xs rounded-full font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
                     {{ $menunggu->count() }}

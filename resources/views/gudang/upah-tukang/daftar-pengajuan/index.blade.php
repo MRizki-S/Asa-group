@@ -42,6 +42,7 @@
                 @endcan
             </div>
 
+            <div class="overflow-x-auto">
             <table id="table-pengajuanUpahTerpadu">
                 <thead>
                     <tr>
@@ -139,6 +140,7 @@
                     @endforelse
                 </tbody>
             </table>
+            </div>
         </div>
     </div>
 </div>

@@ -54,7 +54,7 @@
             @endif
         </div>
 
-        <div class="p-5 sm:p-6 grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div class="p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {{-- Nomor Pengajuan --}}
             <div>
                 <label class="block mb-1.5 text-xs font-medium text-gray-700 dark:text-gray-300">Nomor Pengajuan</label>
@@ -139,7 +139,7 @@
                 </div>
             </div>
 
-            <div class="md:col-span-4">
+            <div class="sm:col-span-2 lg:col-span-4">
                 <label class="block mb-1.5 text-xs font-medium text-gray-700 dark:text-gray-300">Catatan Umum (Opsional)</label>
                 <input type="text" x-model="catatan" placeholder="Catatan pengajuan minggu ini..."
                     class="w-full bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-blue-500 focus:border-blue-500">
@@ -276,7 +276,7 @@
 
                             {{-- Accordion Body --}}
                             <div x-show="row._open" class="p-4 sm:p-5 bg-white dark:bg-transparent border-t border-gray-200 dark:border-gray-700">
-                                <div class="grid grid-cols-1 md:grid-cols-4 gap-3.5">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
                                     {{-- Kepala Tukang --}}
                                     <div class="col-select2-container">
                                         <label class="block mb-1 text-xs font-medium text-gray-700 dark:text-gray-300">Kepala Tukang <span class="text-red-500">*</span></label>
@@ -424,7 +424,7 @@
                                     </div>
 
                                     {{-- TTD / Info Transfer --}}
-                                    <div class="md:col-span-2">
+                                    <div class="sm:col-span-2">
                                         <label class="block mb-1 text-xs font-medium text-gray-700 dark:text-gray-300">TTD / Keterangan Transfer</label>
                                         <input type="text" x-model="row.ttd_transfer" placeholder="Contoh: TF BCA 089123 a/n Slamet atau Cash"
                                             class="w-full bg-gray-50 border border-gray-300 text-gray-900 text-xs rounded-lg p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-blue-500 focus:border-blue-500">
@@ -445,7 +445,7 @@
 
     {{-- Summary Footer & Submit Controls --}}
     <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] p-5 sm:p-6">
-        <div class="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
             <div class="p-3.5 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
                 <div class="text-xs text-gray-600 dark:text-gray-400">Total Harian ABM</div>
                 <div class="text-base font-bold text-gray-900 dark:text-white mt-0.5" x-text="'Rp ' + formatRupiah(dailyGrandTotal('abm'))"></div>
